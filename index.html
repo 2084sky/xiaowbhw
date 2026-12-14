@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>守住门口</title>
+<style>
+  :root{
+    --bg:#070607;
+    --panel:#141214;
+    --line:#2b262b;
+    --text:#d8cfd6;
+    --dim:#8b7f88;
+    --accent:#ff3b3b;
+    --good:#57d17a;
+    --warn:#ffb020;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    background:#000;color:var(--text);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  #app{
+    position:relative;width:100%;max-width:520px;height:100%;
+    max-height:900px;background:var(--bg);
+    display:flex;flex-direction:column;overflow:hidden;
+    box-shadow:0 0 60px #000;
+  }
+
+  /* ============ 屏幕通用 ============ */
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:18px;z-index:10;}
+  .hidden{display:none !important;}
+
+  /* ============ 开始屏 ============ */
+  #screen-start{justify-content:center;align-items:center;text-align:center;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(30,24,26,.5) 0%, rgba(10,9,10,0) 65%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.014) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 5px),
+      radial-gradient(circle at 20% 80%, rgba(60,52,50,.12) 0 6%, transparent 6%),
+      radial-gradient(circle at 75% 25%, rgba(50,45,42,.1) 0 5%, transparent 5%),
+      radial-gradient(circle at 60% 75%, rgba(58,52,48,.09) 0 7%, transparent 7%),
+      radial-gradient(circle at 35% 15%, rgba(55,50,46,.08) 0 4%, transparent 4%),
+      #121012;}
+  .title-badge{
+    font-size:13px;letter-spacing:4px;color:var(--dim);text-transform:uppercase;margin-bottom:6px;
+  }
+  .title{
+    font-size:34px;font-weight:800;letter-spacing:2px;line-height:1.1;
+    background:linear-gradient(180deg,#f4e9ef,#8b5a6a);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .title-sub{font-size:14px;color:var(--dim);margin-top:6px;letter-spacing:1px;}
+  /* 主页：一扇铁门，火柴人偷看 */
+  .door-peek{position:relative;width:132px;height:168px;margin:22px auto 10px;animation:bob 3s ease-in-out infinite;}
+  .dp-frame{position:absolute;inset:-8px;border:3px solid #0d0a0c;border-radius:8px;
+    background:linear-gradient(180deg,#2a2126,#171114);box-shadow:0 12px 28px rgba(0,0,0,.75), inset 0 0 12px #000;}
+  .dp-door{position:absolute;inset:0;border-radius:4px;overflow:hidden;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 26px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 14px),
+      linear-gradient(180deg,#4a3c44 0%,#332830 55%,#241a20 100%);
+    border:5px solid #1d1418;box-shadow:inset 0 0 34px #000, inset 0 2px 0 rgba(255,255,255,.05);}
+  /* 门板上：上观察窗 + 下门缝把手区 */
+  .dp-window{position:absolute;left:20%;right:20%;top:12%;height:30%;border:4px solid #1d1418;border-radius:3px;
+    background:linear-gradient(180deg,#0c0a0c,#060506);box-shadow:inset 0 0 12px #000, 0 2px 6px rgba(0,0,0,.5);}
+  .dp-window::after{content:"";position:absolute;inset:8%;border:1px solid rgba(255,255,255,.05);border-radius:2px;}
+  .dp-slit{position:absolute;left:47%;top:46%;bottom:46%;width:6%;background:#050304;
+    box-shadow:inset 2px 0 5px rgba(0,0,0,.9), 0 0 12px rgba(190,215,255,.15), 0 0 26px rgba(160,190,255,.07);}
+  .dp-handle{position:absolute;left:68%;top:64%;width:9%;height:16%;border-radius:3px;
+    background:linear-gradient(180deg,#c9b9a0,#8a7360);border:1px solid #3a2c30;box-shadow:0 2px 5px rgba(0,0,0,.5);}
+  .dp-handle::after{content:"";position:absolute;left:30%;top:10%;bottom:10%;width:3px;background:#6a5a48;border-radius:2px;}
+  .dp-hinge{position:absolute;width:12%;height:5%;background:linear-gradient(180deg,#5a4a50,#2a2026);border:1px solid #171114;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.5);}
+  .dp-hinge.h1{left:-4%;top:18%;}
+  .dp-hinge.h2{left:-4%;bottom:18%;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .form{margin-top:26px;width:100%;max-width:300px;display:flex;flex-direction:column;gap:12px;}
+  .input{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;color:var(--text);font-size:16px;outline:none;text-align:center;
+  }
+  .input:focus{border-color:var(--accent);}
+  .diff-row{display:flex;gap:8px;}
+  .diff-btn{
+    flex:1;background:var(--panel);border:1px solid var(--line);color:var(--dim);
+    border-radius:10px;padding:11px 4px;font-size:14px;cursor:pointer;transition:.15s;
+  }
+  .diff-btn.active{border-color:var(--accent);color:var(--text);background:#241318;}
+  .btn{
+    background:#3a2027;border:1px solid #5a2f39;color:#f2dfe6;
+    border-radius:10px;padding:15px;font-size:17px;font-weight:700;cursor:pointer;letter-spacing:2px;
+    transition:.15s;
+  }
+  .btn:hover{border-color:#7a4a58;background:#45262e;}
+  .btn:active{transform:scale(.97);background:#2a141a;}
+  .hint-start{margin-top:16px;font-size:12px;color:var(--dim);line-height:1.7;}
+
+  /* 音量设置 */
+  .vol-wrap{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;}
+  .vol-ico{font-size:16px;}
+  .vol-range{flex:1;-webkit-appearance:none;appearance:none;height:5px;background:#2a2228;border-radius:4px;outline:none;}
+  .vol-range::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(180deg,#f2dfe6,#b08a99);cursor:pointer;border:2px solid #5a2f39;}
+  .vol-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#d8c8d0;cursor:pointer;border:2px solid #5a2f39;}
+  .vol-val{font-size:13px;color:var(--text);font-weight:700;width:38px;text-align:right;}
+
+  /* ============ 游戏屏 ============ */
+  #screen-game{background:#000;padding:0;}
+  .topbar{
+    position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px;background:#141014;
+    border-bottom:1px solid var(--line);
+  }
+  .power-wrap{display:flex;align-items:center;gap:8px;flex:1;margin-left:16px;}
+  .power-label{font-size:11px;color:var(--dim);white-space:nowrap;}
+  .power-track{flex:1;height:10px;background:#201a1e;border-radius:6px;overflow:hidden;border:1px solid var(--line);}
+  .power-fill{height:100%;width:100%;background:linear-gradient(90deg,#57d17a,#a7e05a);transition:width .2s;}
+  .power-fill.warn{background:linear-gradient(90deg,#ffb020,#ff6b3b);}
+  .power-fill.danger{background:linear-gradient(90deg,#ff3b3b,#ff7b4b);}
+
+  /* 房间 */
+  #room{
+    position:relative;flex:1;overflow:hidden;
+    background:
+      linear-gradient(180deg,#141016 0%,#0c090d 100%);
+  }
+  /* 地板：水泥 */
+  #room::before{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:34%;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 9px),
+      radial-gradient(circle at 20% 70%, rgba(0,0,0,.2) 0 6%, transparent 6%),
+      radial-gradient(circle at 60% 40%, rgba(0,0,0,.15) 0 5%, transparent 5%),
+      radial-gradient(circle at 85% 60%, rgba(0,0,0,.18) 0 7%, transparent 7%),
+      linear-gradient(180deg,#2a2426 0%,#1d1819 100%);
+    border-top:2px solid #332b2d;
+  }
+  #room.darkened #room-veil{opacity:0;}
+  /* 黑暗罩 */
+  #room-veil{
+    position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,transparent 0%,rgba(0,0,0,.55) 42%,rgba(0,0,0,.94) 80%);
+    transition:opacity .4s;pointer-events:none;z-index:5;
+  }
+  /* 头顶灯 */
+  #room.light #room-veil{opacity:0;background:radial-gradient(circle at 50% 38%,transparent 0%,rgba(0,0,0,.25) 60%,rgba(0,0,0,.7) 100%);}
+
+  /* 桌子 */
+  #desk{
+    position:absolute;left:15%;bottom:14%;
+    width:57%;height:22%;z-index:9;
+    background:linear-gradient(180deg,#2a1f25,#1a1217);
+    border:1px solid #372a30;border-radius:8px;
+  }
+  #desk::before{content:"";position:absolute;left:5%;right:5%;top:-8px;height:10px;background:#35262c;border-radius:4px;}
+  .desk-item{position:absolute;font-size:20px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));}
+  .desk-item.coffee{left:8%;top:18%;font-size:22px;}
+  .desk-item.coffee::after{content:"";position:absolute;left:3px;top:-10px;width:16px;height:10px;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 70%);filter:blur(2px);animation:steam 2.5s ease-in-out infinite;}
+  @keyframes steam{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-4px);opacity:.1}}
+
+  /* 保安背影已去掉 */
+
+  /* 房间装饰 */
+  .decor-poster{
+    position:absolute;top:4%;left:6%;z-index:8;width:44px;height:58px;
+    background:linear-gradient(180deg,#3a2c33,#2a1f26);border:2px solid #4a3a42;border-radius:3px;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,.6);
+  }
+  .decor-poster span{font-size:8px;color:#b5a0ab;letter-spacing:1px;line-height:1.5;writing-mode:vertical-rl;}
+  .decor-poster::before{content:"";position:absolute;left:7px;right:7px;top:7px;height:1px;background:#4a3a42;}
+  .decor-vent{
+    position:absolute;top:22%;left:3%;z-index:8;width:42px;height:18px;
+    background:#171114;border:2px solid #2e2229;border-radius:3px;
+    background-image:repeating-linear-gradient(90deg,transparent 0 5px,#2a1e25 5px 8px);
+  }
+  .decor-crack{
+    position:absolute;top:58%;left:3%;z-index:8;width:28px;height:32px;
+    border-left:1px solid rgba(255,255,255,.09);border-bottom:1px solid rgba(255,255,255,.09);
+    transform:rotate(-18deg);border-radius:40%;
+  }
+  .decor-pipe{
+    position:absolute;top:0;bottom:36%;left:1%;z-index:7;width:8px;
+    background:linear-gradient(90deg,#241b21,#15100f);border:1px solid #322630;
+  }
+  .decor-pipe::after{content:"";position:absolute;top:38%;left:-2px;right:-2px;height:6px;background:#2a1f26;}
+  .decor-phone{
+    position:absolute;top:4%;right:30%;z-index:8;width:24px;height:32px;
+    background:#241a20;border:2px solid #3a2c33;border-radius:4px;
+  }
+  .decor-phone::before{content:"";position:absolute;top:5px;left:3px;right:3px;height:8px;background:#0f0b0d;border-radius:2px;}
+  .decor-phone::after{content:"";position:absolute;bottom:5px;left:7px;width:7px;height:4px;background:#e05a5a;border-radius:2px;box-shadow:0 0 6px #e05a5a;}
+
+  /* 闪灯效果 */
+  @keyframes flashfx{0%,100%{filter:brightness(1)}45%{filter:brightness(2.3)}55%{filter:brightness(2.3)}}
+  #room.flashing{animation:flashfx .22s 3;}
+  #room.flashing #room-veil{opacity:0;}
+
+  /* 监控屏 */
+  #cam{
+    position:absolute;top:10%;left:16%;
+    width:56%;height:32%;z-index:9;background:#0a0a0a;
+    border:6px solid #1d161b;border-radius:10px;overflow:hidden;
+    box-shadow:0 0 26px rgba(0,0,0,.8), inset 0 0 30px #000;
+  }
+  #cam .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+  #cam .cam-view{
+    position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:linear-gradient(90deg,#0a0a10 0%,#101018 45%,#1a1722 78%,#232030 100%);
+  }
+  #cam .cam-view::before{ /* 走廊透视光 */
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent 55%,rgba(150,170,255,.06) 75%,rgba(200,210,255,.12) 100%);
+  }
+  #cam .cam-view::after{ /* 地面反光 */
+    content:"";position:absolute;left:0;right:0;bottom:0;height:18%;
+    background:linear-gradient(180deg,transparent,rgba(120,140,220,.08));
+  }
+  #cam.on .cam-view{display:flex;}
+  #cam .cam-static{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3a343b;font-size:11px;letter-spacing:2px;}
+  #cam.on .cam-static{display:none;}
+  #cam .cam-tag{position:absolute;top:6px;left:8px;z-index:3;font-size:11px;color:#9fd0ff;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:4px;letter-spacing:1px;}
+  #cam .cam-time{position:absolute;top:6px;right:8px;z-index:3;font-size:11px;color:#9fd0ff;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:4px;}
+
+  /* 乐园小地图（监控屏正下方，不遮挡监控画面） */
+  .mini-map{
+    position:absolute;top:44%;left:16%;z-index:9;width:88px;height:64px;
+    background:rgba(6,4,6,.82);border:1px solid #3a2c34;border-radius:6px;
+    padding:3px;pointer-events:none;
+  }
+  .mini-map svg{width:100%;height:100%;}
+  .mm-outline{fill:#100b0e;stroke:#3a2c34;stroke-width:1.5;}
+  .mm-links line{stroke:#3a3340;stroke-width:2;stroke-linecap:round;opacity:.75;}
+  .mm-zone{fill:rgba(20,14,18,.35);stroke:#4a3f4c;stroke-width:1;transition:stroke .3s;}
+  .mm-zone.current{fill:rgba(224,90,90,.12);stroke:#e05a5a;stroke-width:1.5;}
+  .mm-office{fill:#22301f;stroke:#4a6a45;stroke-width:1;}
+  .mm-label{fill:#7a6a74;font-size:7.5px;text-anchor:middle;letter-spacing:.5px;}
+  .mm-furn{fill:none;stroke:#3a3340;stroke-width:1;opacity:.6;}
+  .mm-office-label{fill:#9fc08f;font-size:6.5px;}
+  .mm-you{fill:#57d17a;stroke:#fff;stroke-width:.8;filter:drop-shadow(0 0 2px #57d17a);}
+  .mm-breaker{fill:#4a6a45;transition:fill .3s;}
+  .mm-breaker.broken{fill:#e05a5a;filter:drop-shadow(0 0 3px #e05a5a);}
+  .mm-monster{
+    fill:#ff3b3b;stroke:#fff;stroke-width:.8;
+    filter:drop-shadow(0 0 2px #ff2020);
+    transition:cx .4s ease, cy .4s ease;
+  }
+
+  /* 火柴人 */
+  #cam .cam-clear{font-size:11px;color:#4a4450;letter-spacing:2px;}
+  .stick-wrap{
+    position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);
+    transition:opacity .4s, transform .4s, filter .4s;
+    opacity:0;pointer-events:none;z-index:15;
+  }
+  .stick{width:56px;height:84px;filter:drop-shadow(0 0 4px rgba(255,60,60,.3));}
+  .sk-line{stroke:#ece6ec;stroke-width:5;stroke-linecap:round;}
+  .sk-head{fill:none;stroke:#ece6ec;stroke-width:5;}
+  .sk-eye{fill:#ff3030;filter:drop-shadow(0 0 3px #ff2020);}
+  .sk-face{fill:#0a080a;stroke:#a89aa2;stroke-width:1.5;}
+  .sk-mouth{fill:none;stroke:#ff3030;stroke-width:2.2;filter:drop-shadow(0 0 3px #ff2020);}
+  .sk-teeth{fill:none;stroke:#ff6060;stroke-width:1.6;stroke-linecap:round;filter:drop-shadow(0 0 2px #ff2020);}
+  .sk-claw{stroke:#c8ccd2;stroke-width:1.6;stroke-linecap:round;}
+  .sk-blade{stroke:#c8ccd2;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(200,210,220,.6));}
+  .sk-blood{fill:#ff2020;filter:drop-shadow(0 0 3px #ff2020);animation:bloodDrip 1.6s ease-in infinite;}
+  @keyframes bloodDrip{0%,100%{transform:translateY(0);opacity:1}70%{transform:translateY(6px);opacity:.4}}
+  .stick-wrap.far{opacity:.4;filter:blur(2px);transform:translate(-50%,-50%) scale(.65);}
+  .stick-wrap.near{opacity:.85;filter:blur(0);transform:translate(-50%,-50%) scale(1);}
+  .stick-wrap.door{opacity:1;transform:translate(-50%,-50%) scale(1.4);}
+  /* 手电筒光圈（探照监控，移动照亮） */
+  .stick-wrap.door .sk-eye{animation:blink .5s infinite;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+  /* 摄像头切换条（左下角，方便点） */
+  .cam-switch{
+    position:absolute;left:2%;bottom:7%;z-index:10;
+    display:flex;gap:4px;
+  }
+  .cam-btn{
+    flex:none;width:30px;height:28px;background:rgba(16,12,18,.92);border:1px solid #4a3f4c;color:#cfc3cd;
+    font-size:12px;border-radius:6px;cursor:pointer;font-weight:800;letter-spacing:.5px;transition:.12s;
+  }
+  .cam-btn.active{border-color:var(--accent);color:#fff;background:#3a1620;box-shadow:0 0 8px rgba(255,59,59,.4);}
+  .cam-btn:disabled{opacity:.3;cursor:not-allowed;}
+  .cam-btn.broken{color:#ff8a8a;border-color:#7a3030;background:#2a1215;}
+  .cam-btn.broken.active{box-shadow:0 0 8px rgba(255,90,90,.4);}
+
+  /* 监控画面：房间背景（每房间色调+淡显图标） */
+  #cam-view{position:relative;filter:blur(3px) brightness(.7);opacity:.75;transition:filter .3s,opacity .3s;}
+  #cam-view.cam-lit{filter:blur(3px) brightness(.92);opacity:.85;}
+  #cam-view.lit{filter:blur(0) brightness(1);opacity:1;}
+  #cam-view.bg0{background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.15) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 10px),
+    linear-gradient(180deg,#1c2030,#0c0d16);}
+  #cam-view.bg1{background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 12px),
+    linear-gradient(180deg,#18262a,#0b0f12);}
+  #cam-view.bg2{background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg,#2a1c30,#120b16);}
+  #cam-view.bg3{background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.15) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 11px),
+    linear-gradient(180deg,#302018,#130d0a);}
+  #cam-view.bg4{background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 1px, transparent 1px 17px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg,#26201a,#0f0d0b);}
+  #cam-view.bg5{background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, transparent 1px 19px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 10px),
+    linear-gradient(180deg,#232a24,#0d100e);}
+  #cam-view.bg6,#cam-view.bg7{background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.15) 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 12px),
+    linear-gradient(180deg,#20262c,#0d0f12);}
+  .cam-bg{position:absolute;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;opacity:.16;pointer-events:none;}
+  .cam-bg svg{width:76%;height:76%;fill:none;stroke:#c8c2cc;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  /* 圆形照亮范围：照亮时显示（手电/闪灯照出的圆斑） */
+  .cam-spot{position:absolute;left:50%;top:55%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:6;pointer-events:none;display:none;
+    background:radial-gradient(circle, rgba(255,250,210,.32) 0%, rgba(255,245,200,.15) 48%, rgba(255,245,200,0) 70%);
+    box-shadow:0 0 24px 6px rgba(255,250,210,.12), inset 0 0 30px rgba(255,245,200,.1);
+    mix-blend-mode:screen;}
+  #cam-view.lit .cam-spot,#cam-view.cam-lit .cam-spot{display:block;}
+
+  /* 保安室头顶灯暗下来 */
+  #room.dim #cam,#room.dim .mini-map{filter:brightness(.7);}
+  #room.dim{animation:roomDim 1.2s ease-in-out infinite;}
+  @keyframes roomDim{0%,100%{filter:brightness(1)}50%{filter:brightness(.75)}}
+
+  /* 监控画面：信号丢失雪花 */
+  .cam-snow{position:absolute;inset:0;display:none;z-index:5;pointer-events:none;
+    background:repeating-conic-gradient(#2c2c2c 0 25%,#181818 0 50%) 0 0/7px 7px;
+    animation:snowShift .25s steps(2) infinite;}
+  @keyframes snowShift{0%{background-position:0 0}100%{background-position:7px 4px}}
+  .cam-view.broken .cam-snow{display:block;}
+  .cam-view.broken .cam-clear,.cam-view.broken .stick-wrap{opacity:.12;}
+
+  /* 修复/重启覆盖层 */
+  .cam-repair{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    background:rgba(8,6,8,.93);color:#cfe8ff;}
+  .cam-repair.hidden{display:none;}
+  .repair-spin{width:38px;height:38px;border:4px solid #24404f;border-top-color:#7fd0ff;border-radius:50%;animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .repair-stage{font-size:13px;font-weight:700;letter-spacing:1px;}
+  .repair-bar{width:70%;height:8px;background:#1a2830;border-radius:4px;overflow:hidden;border:1px solid #2c4656;}
+  .repair-fill{height:100%;width:0%;background:linear-gradient(90deg,#2ecc71,#7ff0a8);transition:width .1s linear;}
+
+  /* 门耐久条 */
+  .door-hp{width:82%;height:5px;background:#241c22;border-radius:3px;overflow:hidden;border:1px solid #3a2c34;margin-top:2px;}
+  .door-hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c05050,#e08060);transition:width .2s;}
+
+  /* 门 */
+  #door-wrap{
+    position:absolute;right:0;top:0;bottom:0;width:26%;z-index:12;
+    border-left:2px solid #241a20;
+  }
+  #door-frame{
+    position:absolute;inset:0;background:linear-gradient(90deg,#1b1318,#0d0a0c);z-index:0;
+    border-left:5px solid #2b1f26;
+  }
+  #door{
+    position:absolute;top:0;bottom:0;left:0;width:92%;z-index:1;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 30px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 12px),
+      linear-gradient(90deg,#4a3a44 0%,#2e222a 100%);
+    border-left:4px solid #5a4650;
+    box-shadow:inset 0 0 20px #000;
+    transition:left .35s cubic-bezier(.5,0,.4,1);
+    left:100%;
+  }
+  #door-wrap.closed #door{left:0;}
+  #door::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#1d1217;}
+  /* 门板观察窗（铁门）：透过玻璃看到门外走廊 */
+  #door::after{content:"";position:absolute;left:18%;right:18%;top:14%;bottom:14%;border:4px solid #2a1f26;border-radius:4px;overflow:hidden;z-index:9999;
+    background:
+      /* 走廊透视光（门外） */
+      linear-gradient(180deg, rgba(60,50,45,.15) 0%, rgba(15,12,14,0) 45%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 10px),
+      radial-gradient(circle at 30% 20%, rgba(90,70,60,.2) 0 8%, transparent 8%),
+      /* 玻璃深色底（能看到门外昏暗走廊） */
+      linear-gradient(180deg,#1c1418 0%,#0d0a0c 100%);
+    box-shadow:inset 0 0 4px #000, inset 0 0 2px rgba(120,100,90,.2);
+  }
+  /* 玻璃高光反射 */
+  #door::after{background-image:
+    linear-gradient(115deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 30%),
+    linear-gradient(180deg, rgba(60,50,45,.18) 0%, rgba(15,12,14,0) 45%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 10px),
+    radial-gradient(circle at 30% 20%, rgba(90,70,60,.25) 0 8%, transparent 8%),
+    linear-gradient(180deg,#1c1418 0%,#0d0a0c 100%);}
+  /* 怪物走到门前且闪灯时：观察窗显示怪物轮廓（真实形状，覆盖扇形光） */
+  #door-wrap.flash-lit.monster-lit #door::after{background-image:
+    /* 怪物轮廓：头（圆）+ 身体（竖条）+ 红眼 + 手臂 */
+    radial-gradient(circle at 50% 14%, rgba(255,245,250,.95) 0 30%, transparent 30%),
+    radial-gradient(circle at 41% 10%, rgba(255,48,48,.95) 0 12%, transparent 12%),
+    radial-gradient(circle at 59% 10%, rgba(255,48,48,.95) 0 12%, transparent 12%),
+    linear-gradient(90deg, transparent 0 38%, rgba(255,245,250,.9) 38% 62%, transparent 62%),
+    linear-gradient(90deg, transparent 0 14%, rgba(255,245,250,.7) 14% 22%, transparent 22%),
+    linear-gradient(90deg, transparent 0 78%, rgba(255,245,250,.7) 78% 86%, transparent 86%),
+    linear-gradient(180deg,#1c1418 0%,#0d0a0c 100%);
+    background-size:cover,auto,auto,auto,auto,auto,auto;
+    background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat;
+    background-position:center,center,center,center,center,center,0 0;}
+  #door-label{position:absolute;top:46%;left:-34px;z-index:15;font-size:11px;color:var(--dim);letter-spacing:1px;writing-mode:vertical-rl;background:rgba(0,0,0,.4);padding:6px 3px;border-radius:4px;}
+  /* 门外闪灯：门缝透光（闪灯时门缝亮起） */
+  #door-wrap.flash-lit::before{content:"";position:absolute;left:-8px;top:0;bottom:0;width:10px;z-index:13;
+    background:linear-gradient(90deg, rgba(255,240,180,.55), rgba(255,240,180,0));
+    box-shadow:0 0 24px rgba(255,230,150,.5);animation:doorGlow .15s linear infinite;pointer-events:none;}
+  #door-wrap.flash-lit::after{content:"";position:absolute;inset:0;z-index:12;pointer-events:none;
+    background:linear-gradient(90deg, rgba(255,235,160,.12), rgba(255,235,160,0) 40%);}
+  @keyframes doorGlow{0%,100%{opacity:1}50%{opacity:.35}}
+  /* 闪灯照亮玻璃窗外空间：扇形灯光照出去 */
+  #door-wrap.flash-lit #door::after{background-image:
+    /* 扇形光束（从窗中心向四周发散） */
+    conic-gradient(from 180deg at 50% 60%,
+      rgba(255,240,180,.42) 0deg 22deg, rgba(255,240,180,.18) 30deg 45deg,
+      rgba(255,240,180,.06) 52deg 60deg, rgba(255,240,180,0) 65deg 100%),
+    conic-gradient(from 0deg at 50% 60%,
+      rgba(255,240,180,.42) 0deg 22deg, rgba(255,240,180,.18) 30deg 45deg,
+      rgba(255,240,180,.06) 52deg 60deg, rgba(255,240,180,0) 65deg 100%),
+    /* 玻璃底色（窗外走廊被照亮） */
+    radial-gradient(circle at 50% 60%, rgba(255,235,170,.5) 0 18%, rgba(160,125,70,.25) 35%, rgba(60,45,25,.1) 55%, rgba(15,12,10,0) 70%),
+    linear-gradient(115deg, rgba(255,240,180,.22) 0%, rgba(255,240,180,.04) 40%, rgba(255,240,180,0) 60%),
+    linear-gradient(180deg,#4a3a28 0%,#241a14 100%);
+    box-shadow:inset 0 0 16px #000, inset 0 0 3px rgba(255,220,150,.4), 0 0 18px rgba(255,230,150,.35);}
+  /* 怪物影子：闪灯照到窗外，怪物黑影出现 */
+  /* 门内闪灯按钮（走廊灯开关） */
+  .ctl-door-light{position:absolute;left:12%;bottom:16%;z-index:16;width:72%;display:flex;flex-direction:column;align-items:center;gap:3px;
+    background:rgba(16,12,18,.92);border:1px solid #4a3f4c;color:#cfc3cd;border-radius:9px;padding:9px 2px;font-size:11px;cursor:pointer;transition:.12s;}  .ctl-door-light:disabled{opacity:.4;cursor:not-allowed;}
+  .ctl-door-light .sub{font-size:9px;color:#8a7a84;}
+  /* 保安室细节：警示牌 */
+  .room-warn{position:absolute;top:36%;left:2%;z-index:14;background:#2a2118;border:1px solid #5a4a30;color:#e0b050;
+    font-size:9px;padding:6px 8px;border-radius:4px;letter-spacing:1px;transform:rotate(-5deg);opacity:.8;}
+
+  /* 房间名牌 */
+  .room-sign{
+    position:absolute;top:5%;right:5%;z-index:15;display:flex;align-items:center;gap:6px;
+    background:linear-gradient(180deg,#2e242b,#1d161a);border:1px solid #4a3a42;border-radius:6px;
+    padding:5px 10px;box-shadow:0 3px 8px rgba(0,0,0,.6);
+  }
+  .room-sign span{font-size:11px;color:#d8c8d0;letter-spacing:2px;}
+  .room-sign b{font-size:10px;color:#e0a050;background:#241a1e;padding:2px 6px;border-radius:4px;letter-spacing:1px;}
+  /* 门口红色警示 */
+  #door-danger{position:absolute;right:0;top:0;bottom:0;width:26%;z-index:13;display:none;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,40,40,.35));
+    border-left:3px solid rgba(255,60,60,.7);
+    box-shadow:inset 0 0 34px rgba(255,40,40,.35);
+    animation:pulse .5s infinite;}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+  /* 提示条 */
+  #hintbar{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;padding:8px 12px;
+    font-size:12px;color:#c9b6bf;background:rgba(10,7,9,.9);border-top:1px solid var(--line);
+    min-height:34px;display:flex;align-items:center;justify-content:center;text-align:center;
+  }
+
+  /* 控制栏 */
+  .controls{
+    position:relative;z-index:30;display:flex;gap:8px;padding:10px 12px;
+    background:linear-gradient(180deg,#141014,#0b090b);border-top:1px solid var(--line);
+  }
+  .ctl{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    border-radius:12px;padding:10px 4px;cursor:pointer;transition:.12s;font-size:12px;
+  }
+  .ctl .ico{font-size:22px;line-height:1;}
+  .ctl.active{border-color:var(--accent);background:#241318;color:#ffd7d7;}
+  .ctl:disabled{opacity:.35;cursor:not-allowed;}
+  .ctl:active:not(:disabled){transform:scale(.96);}
+  .ctl span.sub{font-size:10px;color:var(--dim);}
+
+  /* 抖动 */
+  @keyframes shake{
+    0%{transform:translate(0,0)}20%{transform:translate(-2px,1px)}40%{transform:translate(2px,-1px)}
+    60%{transform:translate(-1px,-1px)}80%{transform:translate(1px,1px)}100%{transform:translate(0,0)}
+  }
+  #screen-game.danger #room{animation:shake .5s infinite;}
+  #screen-game.danger #room-veil{background:radial-gradient(circle at 50% 38%,transparent 0%,rgba(120,0,0,.2) 45%,rgba(60,0,0,.6) 90%);}
+
+  /* ============ 结束屏 ============ */
+  #screen-end{justify-content:center;align-items:center;text-align:center;background:#0a0709;}
+  #screen-end.win{background:radial-gradient(circle at 50% 30%,#1c2415 0%,#0a0709 70%);}
+  #screen-end .end-emoji{font-size:76px;margin-bottom:12px;}
+  #screen-end .end-title{font-size:30px;font-weight:800;letter-spacing:2px;margin-bottom:8px;}
+  #screen-end.win .end-title{color:#a7e05a;}
+  #screen-end.lose .end-title{color:#ff5a5a;}
+  #screen-end .end-sub{font-size:14px;color:var(--dim);line-height:1.8;max-width:300px;margin-bottom:28px;}
+  #screen-end .btn{width:220px;}
+  #screen-end .end-stats{font-size:12px;color:var(--dim);margin-bottom:20px;line-height:1.8;}
+
+  .footer{position:absolute;bottom:6px;width:100%;text-align:center;font-size:10px;color:#3a343b;letter-spacing:1px;}
+
+  /* 关于按钮（开始屏右上角） */
+  .about-btn{
+    position:absolute;top:14px;right:14px;z-index:20;
+    width:38px;height:38px;border-radius:50%;
+    background:var(--panel);border:1px solid var(--line);color:var(--dim);
+    font-size:17px;cursor:pointer;transition:.15s;line-height:1;
+  }
+  .about-btn:hover{border-color:var(--accent);color:var(--text);}
+  .about-btn:active{transform:scale(.92);}
+
+  /* 关于弹窗 */
+  .about-modal{
+    position:absolute;inset:0;z-index:60;
+    background:rgba(4,3,4,.82);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;padding:22px;
+  }
+  .about-modal.hidden{display:none;}
+  .about-card{
+    width:100%;max-width:330px;background:linear-gradient(180deg,#1d1419,#120d10);
+    border:1px solid #45333d;border-radius:18px;padding:26px 22px;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    box-shadow:0 20px 50px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .about-name{font-size:20px;font-weight:800;color:#f2e6ec;letter-spacing:1px;}
+  .about-role{font-size:12px;color:var(--dim);margin-top:4px;letter-spacing:1px;}
+  .about-desc{font-size:13px;color:#c9b6bf;line-height:1.85;margin:14px 0 12px;text-align:left;}
+
+  /* 开始屏 */</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 开始屏 -->
+  <div id="screen-start" class="screen">
+    <button class="about-btn" id="about-btn" title="关于">ⓘ</button>
+
+    <div class="title-badge">守夜档案</div>
+    <div class="title">守住门口</div>
+    <div class="title-sub">Keep the Door · 第一夜</div>
+    <div class="door-peek">
+      <div class="dp-frame"></div>
+      <div class="dp-door">
+        <div class="dp-window"></div>
+        <div class="dp-slit"></div>
+        <div class="dp-handle"></div>
+        <div class="dp-hinge h1"></div>
+        <div class="dp-hinge h2"></div>
+      </div>
+    </div>
+    <div class="form">
+      <div class="diff-row">
+        <button class="diff-btn active" data-diff="normal">普通</button>
+        <button class="diff-btn" data-diff="hard">困难</button>
+      </div>
+      <div class="vol-wrap">
+        <span class="vol-ico">🔊</span>
+        <input type="range" id="vol-range" class="vol-range" min="0" max="100" value="80">
+        <span class="vol-val" id="vol-val">80</span>
+      </div>
+      <button id="btn-start" class="btn">开始夜班</button>
+    </div>
+    <div class="hint-start">
+      12:00 AM ～ 6:00 AM 撑过一整夜。<br>
+      盯着监控，留意那扇门。省着用电。<br>
+      别让「它」进来。
+    </div>
+    <div class="footer">虚构游戏 · 灵感来自经典守夜题材<br>by xiaowanbuhw</div>
+
+    <!-- 关于弹窗 -->
+    <div class="about-modal hidden" id="about-modal">
+      <div class="about-card">
+        <div class="about-name">关于这个游戏</div>
+        <div class="about-role">作者的话</div>
+        <div class="about-desc">
+          这游戏没多少讲究，就是夜里一个人守门。<br><br>
+          做它是因为有天加完班，走夜路回家，路过一个保安亭，里面亮着灯，灯下坐着一个人，正盯着屏幕。<br><br>
+          我当时想：那屏幕里要是有什么，他怎么办？<br><br>
+          回来就把它做了出来。<br>
+          你玩的时候要是觉得背后发凉，那就对了。
+        </div>
+        <button class="btn" id="about-close">关 闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 游戏屏 -->
+  <div id="screen-game" class="screen hidden">
+    <div class="topbar">
+      <div class="power-wrap">
+        <span class="power-label" id="power-label">100%</span>
+        <div class="power-track"><div class="power-fill" id="power-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="room">
+      <div id="room-veil"></div>
+
+      <!-- 房间装饰细节 -->
+      <div class="decor-poster"><span>守夜须知</span></div>
+      <div class="decor-vent"></div>
+      <div class="decor-crack"></div>
+      <div class="decor-pipe"></div>
+      <div class="decor-phone"></div>
+
+      <!-- 监控 -->
+      <div id="cam" class="off">
+        <div class="cam-static">📡 无信号</div>
+        <div class="cam-view" id="cam-view">
+          <div class="cam-bg" id="cam-bg"></div>
+          <div class="cam-spot" id="cam-spot"></div>
+          <div class="cam-snow"></div>
+          <div class="cam-clear" id="cam-clear">· 无异常 ·</div>
+        </div>
+        <div class="stick-wrap" id="stick-wrap">
+          <svg class="stick" viewBox="0 0 100 150" id="stick">
+            <!-- 头：更大、歪斜 -->
+            <circle cx="50" cy="19" r="16" class="sk-head"/>
+            <!-- 眼窝（暗） -->
+            <circle cx="50" cy="19" r="8" class="sk-face"/>
+            <!-- 大红眼 -->
+            <circle cx="44" cy="16" r="3.4" class="sk-eye"/>
+            <circle cx="56" cy="16" r="3.4" class="sk-eye"/>
+            <!-- 咧嘴：大张 + 锯齿牙 -->
+            <path d="M38 29 Q50 42 62 29 Q56 34 50 33 Q44 34 38 29" class="sk-mouth"/>
+            <path d="M43 30 L45 35 M50 31 L50 37 M57 30 L55 35" class="sk-teeth"/>
+            <!-- 佝偻身体：歪斜、断节 -->
+            <line x1="50" y1="35" x2="47" y2="60" class="sk-line"/>
+            <line x1="47" y1="60" x2="45" y2="98" class="sk-line"/>
+            <!-- 手臂：左臂下垂、右臂举起（拿刀） -->
+            <line x1="47" y1="55" x2="26" y2="80" class="sk-line"/>
+            <line x1="26" y1="80" x2="22" y2="88" class="sk-line"/>
+            <line x1="47" y1="55" x2="70" y2="72" class="sk-line"/>
+            <line x1="70" y1="72" x2="80" y2="80" class="sk-line"/>
+            <!-- 腿：歪斜、长短不一 -->
+            <line x1="45" y1="98" x2="32" y2="132" class="sk-line"/>
+            <line x1="45" y1="98" x2="60" y2="136" class="sk-line"/>
+            <!-- 手爪：左手尖爪 -->
+            <line x1="22" y1="88" x2="18" y2="95" class="sk-claw"/>
+            <line x1="22" y1="88" x2="24" y2="95" class="sk-claw"/>
+            <line x1="22" y1="88" x2="20" y2="94" class="sk-claw"/>
+            <!-- 右手拿长刀 -->
+            <line x1="80" y1="80" x2="92" y2="104" class="sk-blade"/>
+            <line x1="92" y1="104" x2="96" y2="98" class="sk-blade"/>
+            <line x1="92" y1="104" x2="90" y2="96" class="sk-blade"/>
+            <line x1="92" y1="104" x2="95" y2="92" class="sk-blade"/>
+            <!-- 血滴（刀尖） -->
+            <circle cx="92" cy="110" r="1.6" class="sk-blood"/>
+          </svg>
+        </div>
+        <div class="cam-tag" id="cam-tag">CAM 01 · 一号房</div>
+        <div class="cam-time" id="cam-time">12:00 AM</div>
+        <!-- 修复/重启状态覆盖层 -->
+        <div class="cam-repair hidden" id="cam-repair">
+          <div class="repair-spin"></div>
+          <div class="repair-stage" id="repair-stage">重启中…</div>
+          <div class="repair-bar"><div class="repair-fill" id="repair-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- 乐园小地图（监控下方，不遮挡画面） -->
+      <div class="mini-map" id="mini-map">
+        <svg viewBox="0 0 132 96">
+          <rect class="mm-outline" x="2" y="2" width="128" height="92" rx="7"/>
+          <!-- 房间（顶部+中部）：一号/玩具/舞台/洗手/厨房 -->
+          <rect class="mm-zone" id="mmz0" x="6" y="8" width="36" height="24" rx="3"/>
+          <rect class="mm-zone" id="mmz2" x="48" y="8" width="36" height="24" rx="3"/>
+          <rect class="mm-zone" id="mmz3" x="90" y="8" width="36" height="24" rx="3"/>
+          <rect class="mm-zone" id="mmz1" x="6" y="38" width="36" height="24" rx="3"/>
+          <rect class="mm-zone" id="mmz4" x="48" y="38" width="36" height="24" rx="3"/>
+          <text class="mm-label" x="24" y="23">一号</text>
+          <text class="mm-label" x="66" y="23">玩具</text>
+          <text class="mm-label" x="108" y="23">舞台</text>
+          <text class="mm-label" x="24" y="53">洗手</text>
+          <text class="mm-label" x="66" y="53">厨房</text>
+          <!-- 房间家具线框 -->
+          <rect class="mm-furn" x="11" y="13" width="10" height="8"/>
+          <rect class="mm-furn" x="53" y="13" width="10" height="8"/>
+          <rect class="mm-furn" x="95" y="13" width="10" height="8"/>
+          <rect class="mm-furn" x="11" y="43" width="10" height="8"/>
+          <rect class="mm-furn" x="53" y="43" width="10" height="8"/>
+          <!-- 走廊（底部两侧）+ 保安室门口（底部中央） -->
+          <rect class="mm-zone" id="mmz6" x="6" y="68" width="30" height="22" rx="3"/>
+          <rect class="mm-zone" id="mmz5" x="42" y="68" width="48" height="22" rx="3"/>
+          <rect class="mm-zone" id="mmz7" x="96" y="68" width="30" height="22" rx="3"/>
+          <text class="mm-label" x="21" y="83">左廊</text>
+          <text class="mm-label" x="111" y="83">右廊</text>
+          <!-- 走廊配电箱：左廊/右廊各一个 -->
+          <circle class="mm-breaker" id="mm-bl" cx="9" cy="79" r="2.6"/>
+          <circle class="mm-breaker" id="mm-br" cx="123" cy="79" r="2.6"/>
+          <!-- 保安室 -->
+          <rect class="mm-office" x="46" y="72" width="40" height="14" rx="3"/>
+          <text class="mm-label mm-office-label" x="66" y="82">保安室</text>
+          <!-- 墙壁线条：房间→走廊→门口（只有走廊能到门口） -->
+          <g class="mm-links">
+            <line x1="24" y1="32" x2="24" y2="38"/>
+            <line x1="66" y1="32" x2="66" y2="38"/>
+            <line x1="42" y1="20" x2="48" y2="20"/>
+            <line x1="84" y1="20" x2="90" y2="20"/>
+            <line x1="42" y1="50" x2="48" y2="50"/>
+            <line x1="24" y1="62" x2="24" y2="68"/>
+            <line x1="108" y1="32" x2="108" y2="68"/>
+            <line x1="36" y1="79" x2="42" y2="79"/>
+            <line x1="90" y1="79" x2="96" y2="79"/>
+          </g>
+          <!-- 标记 -->
+          <circle class="mm-you" cx="66" cy="82" r="4"/>
+          <circle class="mm-monster" id="mm-monster" cx="24" cy="20" r="4.5"/>
+        </svg>
+      </div>
+
+      <!-- 摄像头切换条（左下角，方便点） -->
+      <div class="cam-switch" id="cam-switch">
+        <button class="cam-btn active" data-cam="0">01</button>
+        <button class="cam-btn" data-cam="1">02</button>
+        <button class="cam-btn" data-cam="2">03</button>
+        <button class="cam-btn" data-cam="3">04</button>
+        <button class="cam-btn" data-cam="4">05</button>
+        <button class="cam-btn" data-cam="5">06</button>
+        <button class="cam-btn" data-cam="6">07</button>
+        <button class="cam-btn" data-cam="7">08</button>
+      </div>
+
+      <!-- 桌子 + 桌面物品 -->
+      <div id="desk">
+        <div class="desk-item coffee">☕</div>
+      </div>
+
+      <!-- 保安背影已去掉（桌后半圆） -->
+
+      <!-- 门 -->
+      <div id="door-danger"></div>
+      <div id="door-wrap" class="closed">
+        <div id="door-frame"></div>
+        <div id="door"></div>
+        <button class="ctl-door-light" id="ctl-light">
+          <span class="ico">⚡</span><span id="light-btn-text">闪灯</span> <span class="sub" id="light-sub">走廊灯</span>
+        </button>
+      </div>
+      <div id="door-label">铁门</div>
+
+      <!-- 保安室细节：警示牌 -->
+      <div class="room-warn">⚠ 注意安全</div>
+
+      <!-- 房间名牌 -->
+      <div class="room-sign"><span>保安室</span><b>NO.01</b></div>
+
+      <div id="hintbar">凌晨 12:00。一切安静得可怕。</div>
+    </div>
+
+    <div class="controls">
+      <button class="ctl" id="ctl-door">
+        <span class="ico">🚪</span><span id="door-btn-text">关门</span> <span class="sub" id="door-sub">开1%·关1%</span>
+        <span class="door-hp"><i id="door-hp-fill"></i></span>
+      </button>
+      <button class="ctl" id="ctl-repair">
+        <span class="ico">🔧</span><span id="repair-btn-text">修复</span> <span class="sub" id="repair-sub">监控</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 结束屏 -->
+  <div id="screen-end" class="screen hidden">
+    <div class="end-emoji" id="end-emoji">🌅</div>
+    <div class="end-title" id="end-title">通关成功</div>
+    <div class="end-sub" id="end-sub">你撑过了这一夜。</div>
+    <div class="end-stats" id="end-stats"></div>
+    <button class="btn" id="btn-again">再守一夜</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  // ============ 状态 ============
+  let S = null;
+  let timer = null;
+  let last = 0;
+  const TIME_RATE = 1; // 每现实秒 = 1 游戏分钟
+  const NIGHT_MIN = 360; // 12:00 -> 6:00
+
+  function defaults(diff){
+    const d = diff === 'hard' ? {move:0.62, timer:[2.5,5], drain:1.35} : {move:0.42, timer:[3.5,7], drain:1.0};
+    return {
+      time:0, power:100, doorClosed:true, lightOn:true, camOn:false,
+      pos:3, progress:0.15, moveTimer:5, danger:0, blackout:false, camActive:0,
+      doorHp:100, doorBroken:false, camBroken:[false,false,false,false,false,false],
+      repair:null, breakerL:false, breakerR:false, breakTimer:0, knockCd:0, stun:0, hide:0,
+      flashT:0, flashCd:0, attacks:0, roomDim:0,
+      flash:false, flashDelay:0, flashOnMon:0,
+      running:false, over:null, diff, base:0.07, d:d,
+      hint:'凌晨 12:00。一切安静得可怕。', hintT:0
+    };
+  }
+
+  // 摄像头区域名称（8个）
+  const CAM_NAMES = ['一号房','洗手间','玩具间','舞台区','厨房','门口','左走廊','右走廊'];
+  // 小地图各区域中心坐标（SVG viewBox 132x96）
+  const MAP_ZONES = [[24,20],[24,50],[66,20],[108,20],[66,50],[66,71],[21,79],[111,79]];
+
+  // 房间监控：SVG 线条布局（每房间细节，非贴图）
+  const ROOM_SVG = [
+    // 0 一号房：床+床头柜
+    '<svg viewBox="0 0 100 100"><line x1="12" y1="24" x2="88" y2="24"/><rect x="22" y="42" width="52" height="26"/><rect x="25" y="45" width="13" height="9"/><line x1="26" y1="68" x2="26" y2="80"/><line x1="70" y1="68" x2="70" y2="80"/><rect x="80" y="40" width="10" height="12"/><line x1="22" y1="53" x2="74" y2="53"/></svg>',
+    // 1 洗手间：马桶+洗手台
+    '<svg viewBox="0 0 100 100"><rect x="28" y="50" width="22" height="12" rx="6"/><rect x="30" y="42" width="18" height="9"/><rect x="62" y="40" width="18" height="8"/><line x1="64" y1="48" x2="64" y2="62"/><line x1="78" y1="48" x2="78" y2="62"/><line x1="58" y1="22" x2="82" y2="22"/><line x1="58" y1="26" x2="82" y2="26"/></svg>',
+    // 2 玩具间：玩具箱+积木+球
+    '<svg viewBox="0 0 100 100"><rect x="30" y="46" width="40" height="24"/><rect x="38" y="39" width="9" height="7"/><rect x="50" y="41" width="9" height="7"/><circle cx="74" cy="52" r="6"/><line x1="34" y1="52" x2="66" y2="52"/></svg>',
+    // 3 舞台区：舞台+幕布+音响
+    '<svg viewBox="0 0 100 100"><rect x="20" y="56" width="60" height="12"/><line x1="14" y1="24" x2="20" y2="56"/><line x1="86" y1="24" x2="80" y2="56"/><circle cx="32" cy="48" r="5"/><circle cx="68" cy="48" r="5"/><line x1="50" y1="24" x2="50" y2="44"/><line x1="30" y1="68" x2="30" y2="80"/><line x1="70" y1="68" x2="70" y2="80"/></svg>',
+    // 4 厨房：灶台+锅+吊柜
+    '<svg viewBox="0 0 100 100"><rect x="25" y="52" width="50" height="12"/><circle cx="40" cy="50" r="6"/><circle cx="60" cy="50" r="6"/><rect x="30" y="20" width="40" height="11"/><line x1="50" y1="20" x2="50" y2="31"/><line x1="25" y1="64" x2="25" y2="78"/><line x1="75" y1="64" x2="75" y2="78"/></svg>',
+    // 5 门口：门框
+    '<svg viewBox="0 0 100 100"><rect x="35" y="26" width="30" height="48"/><line x1="59" y1="50" x2="59" y2="53"/><line x1="30" y1="74" x2="70" y2="74"/><line x1="28" y1="22" x2="72" y2="22"/></svg>',
+    // 6 左走廊：走廊+壁灯+侧门
+    '<svg viewBox="0 0 100 100"><line x1="14" y1="28" x2="86" y2="28"/><line x1="14" y1="72" x2="86" y2="72"/><circle cx="50" cy="22" r="3"/><rect x="20" y="36" width="12" height="28"/><rect x="68" y="36" width="12" height="28"/></svg>',
+    // 7 右走廊：走廊+壁灯+侧门
+    '<svg viewBox="0 0 100 100"><line x1="14" y1="28" x2="86" y2="28"/><line x1="14" y1="72" x2="86" y2="72"/><circle cx="50" cy="22" r="3"/><rect x="20" y="36" width="12" height="28"/><rect x="68" y="36" width="12" height="28"/></svg>',
+  ];
+
+  // ============ 元素 ============
+  const $ = id => document.getElementById(id);
+  const el = {
+    start:$('screen-start'), game:$('screen-game'), end:$('screen-end'),
+    pfill:$('power-fill'), plabel:$('power-label'),
+    room:$('room'), cam:$('cam'), camTime:$('cam-time'),
+    camTag:$('cam-tag'), stickWrap:$('stick-wrap'), camClear:$('cam-clear'), camSwitch:$('cam-switch'),
+    camView:$('cam-view'), camRepair:$('cam-repair'), repairStage:$('repair-stage'), repairFill:$('repair-fill'),
+    doorWrap:$('door-wrap'), doorDanger:$('door-danger'), hintbar:$('hintbar'),
+    ctlDoor:$('ctl-door'), ctlLight:$('ctl-light'), ctlRepair:$('ctl-repair'),
+    doorBtnText:$('door-btn-text'), lightBtnText:$('light-btn-text'), doorHpFill:$('door-hp-fill'),
+    endEmoji:$('end-emoji'), endTitle:$('end-title'), endSub:$('end-sub'), endStats:$('end-stats')
+  };
+  const camBtns = document.querySelectorAll('.cam-btn');
+
+  // ============ 音效系统（WebAudio 合成 + 主音量） ============
+  let AC = null, master = null;
+  let VOLUME = 0.8;
+  const VOL_BOOST = 2.8;   // 全局音效放大系数（声音更大）
+  try{ VOLUME = parseFloat(localStorage.getItem('ng_volume')) || 0.8; }catch(e){}
+  function audio(){
+    if(!AC){
+      try{
+        AC = new (window.AudioContext||window.webkitAudioContext)();
+        master = AC.createGain();
+        master.gain.value = VOLUME * VOL_BOOST;
+        master.connect(AC.destination);
+      }catch(e){}
+    }
+    return AC;
+  }
+  function setVolume(v){
+    VOLUME = Math.max(0, Math.min(1, v));
+    if(master) master.gain.value = VOLUME * VOL_BOOST;
+    try{ localStorage.setItem('ng_volume', String(VOLUME)); }catch(e){}
+  }
+  // 基础音：tone(频率, 时长, 音量, 波形, 延迟, 滑向频率)
+  function tone(freq, dur, vol, type, delay, slideTo){
+    const a = audio(); if(!a || !master) return;
+    const t = a.currentTime + (delay||0);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type||'square'; o.frequency.setValueAtTime(freq, t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  // 白噪声爆发（用于脚步声、撞击、电流声）
+  function noise(dur, vol, delay, filterFreq){
+    const a = audio(); if(!a || !master) return;
+    const t = a.currentTime + (delay||0);
+    const len = Math.max(1, Math.floor(a.sampleRate * dur));
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+    const src = a.createBufferSource(); src.buffer = buf;
+    const g = a.createGain(); g.gain.value = vol;
+    const f = a.createBiquadFilter(); f.type='bandpass'; f.frequency.value = filterFreq||1200; f.Q.value = 0.8;
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+
+  // ---- 丰富音效 ----
+  function sfxClick(){ tone(620,0.045,0.04,'square'); }
+  function sfxCamOn(){ tone(48,0.5,0.03,'sine'); noise(0.25,0.02,0,900); }
+  function sfxCamOff(){ noise(0.18,0.025,0,600); tone(220,0.1,0.02,'triangle',0.02); }
+  function sfxCamSwitch(){ noise(0.25,0.03,0,2600); tone(80,0.2,0.03,'sawtooth',0.02); tone(1700,0.12,0.02,'square',0.03); } // 滋滋电流声
+  function sfxOpen(){ tone(140,0.28,0.11,'sawtooth',0,70); noise(0.25,0.05,0.03,500); tone(90,0.3,0.08,'triangle',0.08); }
+  function sfxClose(){ tone(110,0.1,0.12,'sawtooth',0,55); noise(0.16,0.08,0.04,300); tone(70,0.3,0.1,'square',0.1,40); }
+  function sfxFlash(){ for(let i=0;i<3;i++){ tone(960,0.07,0.11,'square',i*0.22); noise(0.06,0.06,i*0.22,2200); } }
+  function sfxAlarm(){ for(let i=0;i<3;i++){ tone(250,0.4,0.15,'sawtooth',i*0.5,190); tone(190,0.4,0.1,'sawtooth',i*0.5+0.2,250); } }
+  function sfxWin(){ [523,659,784,1046].forEach((f,i)=> tone(f,0.22,0.09,'sine',i*0.15)); tone(1318,0.4,0.08,'sine',0.6); }
+  function sfxLose(){ tone(180,0.6,0.14,'sawtooth',0,60); noise(0.5,0.06,0.05,250); tone(90,0.8,0.1,'square',0.3,40); }
+  function sfxBreak(){ noise(0.4,0.12,0,2500); tone(1400,0.15,0.08,'square',0.05,600); tone(700,0.2,0.05,'triangle',0.15); }
+  function sfxKnock(){ for(let i=0;i<2;i++){ tone(95,0.1,0.14,'square',i*0.3,60); noise(0.08,0.1,i*0.3,200); } }
+  function sfxStep(pos){
+    // 怪物脚步：低频闷响 + 中频撞击，音量随距离（怪越近越响），保证能听见
+    const v = S.progress > 0.7 ? 0.38 : S.progress > 0.3 ? 0.3 : 0.23;
+    if(pos===6||pos===7){
+      // 走廊脚步声：沉重 + 回声
+      tone(70,0.12,v,'sine',0,45); tone(55,0.15,0.8*v,'triangle',0.05,38);
+      noise(0.06,0.35*v,0,600); // 脚步撞击（中频，手机可闻）
+      tone(180,0.08,0.2*v,'sine',0.05,90);
+      tone(70,0.08,0.45*v,'sine',0.34,50); // 走廊回声
+    } else {
+      tone(75,0.09,0.9*v,'sine',0,48); tone(58,0.12,0.7*v,'triangle',0.06,40);
+      noise(0.05,0.3*v,0,500);
+      tone(190,0.07,0.18*v,'sine',0.06,95);
+    }
+    // 第二步（0.35s 节奏）
+    tone(70,0.1,0.85*v,'sine',0.35,46); tone(55,0.12,0.6*v,'triangle',0.4,38);
+    noise(0.05,0.25*v,0.35,500);
+  }
+  function sfxRepairStart(){ tone(400,0.1,0.05,'sine'); tone(600,0.1,0.05,'sine',0.12); }
+  function sfxRepair(){ [523,659,784].forEach((f,i)=> tone(f,0.15,0.06,'sine',i*0.1)); }
+  function sfxFail(){ tone(300,0.35,0.1,'sawtooth',0,150); tone(150,0.4,0.08,'square',0.1,70); }
+
+  // ============ 工具 ============
+  function fmtTime(t){
+    const m = Math.floor(t);
+    let h = Math.floor(m/60);
+    if(h === 0) h = 12;
+    const mm = m % 60;
+    return h + ':' + String(mm).padStart(2,'0') + ' AM';
+  }
+  function rand(a,b){ return a + Math.random()*(b-a); }
+  function setHint(txt){ S.hint = txt; S.hintT = 3.5; }
+  function clampPower(){ S.power = Math.max(0, Math.min(100, S.power)); }
+
+  // 相邻连接：只有走廊（6/7）能到门口（5），房间只能通过走廊到门口
+  const NEIGHBORS = {
+    0:[1,2],      // 一号房：洗手、玩具
+    1:[0,6],      // 洗手间：一号、左廊
+    2:[0,3,4],    // 玩具间：一号、舞台、厨房
+    3:[2,7],      // 舞台区：玩具、右廊
+    4:[2,1],      // 厨房：玩具、洗手
+    5:[6,7],      // 门口：左廊、右廊（只连走廊）
+    6:[1,5],      // 左廊：洗手、门口
+    7:[3,5],      // 右廊：舞台、门口
+  };
+  // 加权选择火柴人下一位置：只能走走廊（6/7）才能到门口（5），progress 越高越倾向推进
+  function pickPos(p, cur){
+    let cand = NEIGHBORS[cur] || [0,1,2,3,4,6,7];
+    // 3:00前攻击已≥5次，走廊不再接近门口
+    if((cur === 6 || cur === 7) && S.time < 180 && S.attacks >= 5){
+      cand = cand.filter(i => i !== 5);
+    }
+    if(cand.length === 0) cand = [0];
+    // 走廊推进到门口的权重：progress 越高越倾向去门口（走廊是到门口的必经之路）
+    const weights = cand.map(i => {
+      let w = 0.4 + p*p*(Math.min(i,5)/5)*3 + Math.random()*0.6;
+      if(i === 5) w += p*p*3.2;   // 门口：随推进显著提升
+      return w;
+    });
+    let sum = 0; for(const w of weights) sum += w;
+    let r = Math.random()*sum;
+    for(let i=0;i<cand.length;i++){ r -= weights[i]; if(r <= 0) return cand[i]; }
+    return cand[cand.length-1];
+  }
+
+  // ============ 逻辑 ============
+  function tick(dt){
+    if(!S.running || S.over) return;
+    // 时间
+    S.time += dt * TIME_RATE;
+    if(S.time >= NIGHT_MIN){ win(); return; }
+
+    // 电力消耗（配电箱被破坏则翻倍）
+    let drain = S.base * S.d.drain;
+    if(S.lightOn)   drain += 0.06;
+    if(S.camOn)     drain += 0.06;
+    if(S.flash && S.camOn) drain += 0.04; // 手电筒持续耗电
+    // 配电箱：每个被破坏耗电+50%（左右走廊各一个）
+    const bCount = (S.breakerL?1:0) + (S.breakerR?1:0);
+    if(bCount > 0) drain *= (1 + 0.5*bCount);
+    S.power -= drain * dt;
+    if(S.power <= 0){ S.power = 0; blackout(); }
+
+    // 监控破坏：2:30 后开始，4:30 后频繁
+    if(S.time >= 150){
+      S.breakTimer -= dt;
+      if(S.breakTimer <= 0){
+        breakCam();
+        S.breakTimer = S.time >= 270 ? rand(40,85) : rand(80,150);
+      }
+    }
+
+    // 修复/重启进度
+    if(S.repair) updateRepair(dt);
+
+
+    // 闪灯照明衰减（照亮3秒后熄灭）
+    if(S.flashT > 0) S.flashT -= dt;
+    if(S.flashCd > 0) S.flashCd -= dt;
+    if(S.flashT <= 0){ const dw=$('door-wrap'); if(dw) dw.classList.remove('flash-lit'); }
+    // 闪灯照到怪物（走廊/门口被照亮）：持续照3秒才击退一号房+僵直12秒
+    const litMon = S.pos >= 5 && S.flashT > 0;
+    if(litMon){
+      S.flashOnMon += dt;
+      if(S.flashOnMon >= 3){
+        S.flashOnMon = 0;
+        S.pos = 0; S.progress = 0.05; S.danger = 0;
+        S.stun = 12;
+        setHint('💥 怪物被闪灯击退！僵直 12 秒，缩回一号房。');
+        sfxAlarm();
+      }
+    } else {
+      S.flashOnMon = 0;
+    }
+    // 切监控2秒后自动开手电（画面模糊2秒→照亮）
+    if(S.flashDelay > 0){
+      S.flashDelay -= dt;
+      if(S.flashDelay <= 0){ S.flash = true; sfxClick(); }
+    }
+    // 走廊监控坏了→怪物在走廊敲门（门-15，不游走）
+    const corrMon = (S.pos===6 && S.camBroken[6]) || (S.pos===7 && S.camBroken[7]);
+    // 怪物僵直/潜伏/被照亮：不动不逼近
+    const idle = S.stun > 0 || S.hide > 0 || S.flashT > 0 || corrMon;
+    if(S.stun > 0) S.stun -= dt;
+    else if(S.hide > 0) S.hide -= dt;
+
+    // 火柴人移动：向门口（高编号）推进或横向游走
+    if(idle){
+      S.moveTimer = Math.max(S.moveTimer, 1); // 潜伏期不游走
+    } else {
+      S.moveTimer -= dt;
+      if(S.moveTimer <= 0){
+        S.moveTimer = rand(S.d.timer[0], S.d.timer[1]);
+        S.pos = pickPos(S.progress, S.pos);
+        sfxStep(S.pos); // 怪物移动脚步声
+        // 怪物在走廊时破坏对应配电箱
+        if(S.pos===6 && !S.breakerL && Math.random()<0.06){
+          S.breakerL = true;
+          setHint('⚡ 左配电箱被砸坏！耗电加快！');
+          sfxAlarm();
+        }
+        if(S.pos===7 && !S.breakerR && Math.random()<0.06){
+          S.breakerR = true;
+          setHint('⚡ 右配电箱被砸坏！耗电加快！');
+          sfxAlarm();
+        }
+        // 怪物到达门口计一次攻击（3:00前最多5次）
+        if(S.pos===5) S.attacks++;
+      }
+    }
+
+    // 玩家是否正在监控里盯着它
+    const watching = S.camOn && !S.repair && S.camActive === S.pos;
+    if(idle){
+      // 僵直/潜伏：保持不动
+    } else if(watching){
+      S.progress = Math.max(0.05, S.progress - dt*0.035); // 被发现就退后
+    } else {
+      S.progress = Math.min(1, S.progress + dt*0.012); // 没被盯上就逼近
+    }
+
+    // 门口判定：门是否有效阻挡
+    const gateOK = !S.doorBroken && S.doorClosed;
+    if(S.pos === 5 && !gateOK){
+      // 门开/门坏：危险
+      S.danger += dt;
+      const limit = S.blackout ? 1.6 : 2.4;
+      if(S.danger >= limit){ lose(); return; }
+    } else if(S.pos === 5 && gateOK && S.doorHp > 0){
+      // 门关着：怪物敲门，敲2下损失2点耐久，敲完退回
+      S.danger = 0;
+      // 闪灯照亮时：怪物被照僵住，不敲门不退回（让玩家累计3秒击退）
+      if(S.flashT > 0){ /* 被照亮僵住 */ }
+      else {
+        S.knockCd -= dt;
+        if(S.knockCd <= 0){
+          S.knockCd = 2.8;
+          S.doorHp = Math.max(0, S.doorHp - 2);
+          sfxKnock();
+          S.progress = Math.max(0.05, S.progress - 0.2);
+          S.pos = pickPos(S.progress, S.pos);
+          if(S.doorHp <= 0){
+            S.doorBroken = true; S.doorClosed = false;
+            setHint('💥 铁门被敲坏了！！它要进来了！！');
+            sfxBreak();
+          } else {
+            setHint('💢 怪物在敲门！门耐久 ' + S.doorHp + '/100');
+          }
+        }
+      }
+    } else if(corrMon && gateOK && S.doorHp > 0){
+      // 走廊监控坏了→怪物在走廊敲门（门-15）
+      S.danger = 0;
+      S.knockCd -= dt;
+      if(S.knockCd <= 0){
+        S.knockCd = 3.2;
+        S.doorHp = Math.max(0, S.doorHp - 15);
+        sfxKnock();
+        S.progress = Math.max(0.05, S.progress - 0.2);
+        S.pos = pickPos(S.progress, S.pos);
+        if(S.doorHp <= 0){
+          S.doorBroken = true; S.doorClosed = false;
+          setHint('💥 铁门被敲坏了！！它要进来了！！');
+          sfxBreak();
+        } else {
+          setHint('💢 走廊监控坏了！怪物在走廊敲门！门耐久 ' + S.doorHp + '/100');
+        }
+      }
+    } else {
+      S.danger = 0;
+      S.knockCd = Math.min(S.knockCd, 1);
+    }
+
+    // 提示衰减
+    if(S.hintT > 0){ S.hintT -= dt; if(S.hintT <= 0){ S.hint = '电力还剩 ' + Math.round(S.power) + '%。'; } }
+
+    render();
+  }
+
+  // 监控被破坏：只有左右走廊两个监控（cam6/7）会被破坏
+  function breakCam(){
+    const broken = S.camBroken.filter(Boolean).length;
+    let count = 1;
+    if(S.time >= 270) count = 2;
+    else if(broken < 2) count = 2 - broken;
+    const targets = [];
+    for(let i=6;i<8;i++) if(!S.camBroken[i]) targets.push(i); // 只走廊监控
+    if(!targets.length) return;
+    targets.slice(0, count).forEach(t=>{
+      S.camBroken[t] = true;
+      setHint('📹 CAM 0' + (t+1) + ' 被砸碎了！需要修复。');
+    });
+    if(count) sfxBreak();
+  }
+
+  // 修复/重启进度推进
+  function updateRepair(dt){
+    const r = S.repair;
+    r.t += dt;
+    // 配电箱修复
+    if(r.type === 'breaker'){
+      if(r.t >= r.dur){
+        if(r.side === 'L') S.breakerL = false; else S.breakerR = false;
+        S.repair = null;
+        setHint('⚡ ' + (r.side==='L'?'左':'右') + '配电箱修复完成！耗电恢复正常。');
+        sfxRepair();
+      }
+      return;
+    }
+    // 摄像头重启/修复
+    if(r.stage === 'reboot'){
+      if(r.t >= r.dur){
+        // 重启结束：25% 概率失败
+        if(Math.random() < 0.25){
+          S.repair = null;
+          setHint('❌ 重启失败！监控没起来。再试一次。');
+          sfxFail();
+        } else {
+          r.stage = 'repair'; r.t = 0; r.dur = 20;
+          setHint('✅ 重启成功！正在修复 CAM 0' + (r.cam+1) + '…');
+          sfxCamOn();
+        }
+      }
+    } else {
+      if(r.t >= r.dur){
+        S.camBroken[r.cam] = false;
+        S.repair = null;
+        setHint('🔧 CAM 0' + (r.cam+1) + ' 修复完成！');
+        sfxRepair();
+      }
+    }
+  }
+
+  function blackout(){
+    S.blackout = true;
+    S.doorClosed = false; S.lightOn = false; S.camOn = false; S.pos = 5;
+    setHint('⚡ 电力耗尽！门失去控制，它来了……');
+    sfxAlarm();
+    render();
+  }
+
+  function win(){
+    S.over = 'win'; S.running = false;
+    showEnd(true);
+  }
+  function lose(){
+    S.over = 'lose'; S.running = false;
+    sfxLose();
+    showEnd(false);
+  }
+
+  // ============ 渲染 ============
+  function render(){
+    // 时间
+    el.camTime.textContent = fmtTime(S.time);
+
+    // 电力
+    const p = S.power;
+    el.plabel.textContent = Math.round(p) + '%';
+    el.pfill.style.width = p + '%';
+    el.pfill.className = 'power-fill' + (p<=25 ? ' danger' : p<=50 ? ' warn' : '');
+
+    // 灯（房间基础照明；断电熄灭）
+    el.room.classList.remove('light'); // 保安室灯去掉（改监控画面灯光）
+
+    // 监控
+    el.cam.classList.toggle('on', S.camOn);
+    el.camTag.textContent = 'CAM 0' + (S.camActive+1) + ' · ' + CAM_NAMES[S.camActive];
+    // 火柴人是否出现在当前监控
+    // 闪灯只闪走廊/门口（不照亮房间）；房间监控模糊靠手电筒
+    const lit = S.flashT > 0 || (S.flash && S.camOn);  // 照亮：闪灯 或 切监控延迟后手电亮起
+    const here = S.camOn && S.camActive === S.pos;
+    const isCorr = S.pos >= 5;
+    // 怪物可见：门口/走廊靠闪灯照亮；房间靠手电筒（固定照中心）
+    const covered = here && !isCorr && S.flash && S.camOn;
+    const monVisible = here && ((isCorr && lit) || covered);
+    // 门口黑暗：火柴人在门外（门口），黑暗下不显示，闪灯才显示
+    const doorDark = here && S.pos === 5 && !lit;
+    el.stickWrap.style.display = (monVisible && !doorDark) ? 'block' : 'none';
+    if(monVisible && !doorDark){
+      el.stickWrap.className = 'stick-wrap ' + (isCorr ? 'door' : S.pos>=3 ? 'near' : 'far');
+      el.stickWrap.style.top = '55%'; // 火柴人固定画面中央
+    }
+    // 当前摄像头损坏：显示雪花
+    const brokenNow = S.camOn && S.camBroken[S.camActive];
+    // 照亮：切监控后延迟1秒（flashDelay 期间模糊暗 → flash=true 后亮）
+    const camLit = S.camOn && (S.flashDelay > 0 ? false : lit);
+    el.camView.className = 'cam-view bg' + S.camActive + (brokenNow ? ' broken' : '') + (camLit ? ' lit' : '') + (S.lightOn && !S.blackout && !camLit ? ' cam-lit' : '');
+    if(brokenNow){ el.stickWrap.style.display = 'none'; }
+    // 门口漆黑提示（不再显示“无异常”，去AI化）
+    el.camClear.style.display = (S.camOn && doorDark) ? 'block' : 'none';
+    el.camClear.textContent = '🌑 漆黑一片…需要闪灯';
+    if(doorDark){ el.stickWrap.style.display = 'none'; }
+    // 手电筒光圈已删（闪灯改为门外走廊灯闪）
+    // 房间背景：SVG 线条布局（每房间细节）
+    const bgEl = $('cam-bg');
+    if(bgEl) bgEl.innerHTML = ROOM_SVG[S.camActive] || '';
+    // 切换条（常显）：激活/损坏状态
+    camBtns.forEach((b,i)=>{
+      b.classList.toggle('active', i===S.camActive && S.camOn);
+      b.classList.toggle('broken', !!S.camBroken[i]);
+      b.textContent = S.camBroken[i] ? '✕' : '0' + (i+1);
+      b.disabled = S.blackout;
+    });
+    // 修复/重启覆盖层
+    const rr = S.repair;
+    el.camRepair.classList.toggle('hidden', !rr);
+    if(rr){
+      el.repairStage.textContent = rr.type === 'breaker'
+        ? ('修复配电箱… ' + Math.ceil(rr.dur - rr.t) + 's')
+        : ((rr.stage === 'reboot' ? '重启中… ' : '修复 CAM 0' + (rr.cam+1) + '… ') + Math.ceil(rr.dur - rr.t) + 's');
+      el.repairFill.style.width = Math.min(100, rr.t / rr.dur * 100) + '%';
+    }
+
+    // 乐园小地图：红点跟随怪物位置，当前区域高亮
+    const mm = $('mm-monster');
+    if(mm){
+      const z = MAP_ZONES[S.pos] || MAP_ZONES[0];
+      mm.setAttribute('cx', z[0]);
+      mm.setAttribute('cy', z[1]);
+    }
+    for(let i=0;i<8;i++){
+      const zz = $('mmz'+i);
+      if(zz) zz.classList.toggle('current', i===S.pos);
+    }
+    // 走廊配电箱状态（左/右，破坏变红）
+    const bl = $('mm-bl'), br = $('mm-br');
+    if(bl) bl.classList.toggle('broken', S.breakerL);
+    if(br) br.classList.toggle('broken', S.breakerR);
+
+    // 门（含耐久）
+    el.doorWrap.classList.toggle('closed', S.doorClosed);
+    el.doorBtnText.textContent = S.doorBroken ? '已损坏' : (S.doorClosed ? '开门' : '关门');
+    el.doorHpFill.style.width = S.doorHp + '%';
+
+    // 怪物真实轮廓：闪灯时观察窗显示（CSS #door-wrap.flash-lit #door::after 控制）
+    // 只在怪物走到门前且闪灯时：加 door-monster 类到 door-wrap
+    const dw2 = $('door-wrap');
+    if(dw2) dw2.classList.toggle('monster-lit', S.pos === 5 && S.flashT > 0);
+
+    // 门口危险（门坏则无法阻挡）
+    const gateOK = !S.doorBroken && S.doorClosed;
+    const danger = S.pos === 5 && !gateOK;
+    el.doorDanger.style.display = danger ? 'block' : 'none';
+    el.game.classList.toggle('danger', danger);
+
+    // 按钮状态（断电后全部失效）
+    const canUse = !S.blackout;
+    el.ctlDoor.disabled = !canUse || S.doorBroken || (S.doorClosed ? S.power < 3 : S.power < 2);
+    el.ctlLight.disabled = !canUse || S.power < 1 || !!S.repair;
+    el.ctlRepair.disabled = !canUse || !!S.repair || (!S.camBroken.includes(true) && !S.breakerL && !S.breakerR);
+    const ls = $('light-sub');
+    if(ls) ls.textContent = S.repair ? '修复中' : '走廊灯';
+    const rs = $('repair-sub');
+    if(rs) rs.textContent = S.repair ? '进行中' : ((S.breakerL||S.breakerR) ? '修配电箱' : (S.camBroken.includes(true) ? '有损坏' : '完好'));
+
+    // 提示（危险时强制显示警告）
+    if(S.pos === 5 && !gateOK){
+      el.hintbar.textContent = S.doorBroken ? '💥 门坏了！！它进来了！！' : '⚠ 它就在门口！快关门！';
+    } else {
+      el.hintbar.textContent = S.hint;
+    }
+  }
+
+  // ============ 操作 ============
+  function camDesc(){
+    if(S.camBroken[S.camActive]) return '信号丢失。需要修复。';
+    if(S.camActive === S.pos) return '发现它！在' + CAM_NAMES[S.pos] + (S.pos===5 ? '。关上门！' : '。盯着它。');
+    return CAM_NAMES[S.camActive] + '：空无一人。';
+  }
+  function toggleDoor(){
+    if(S.blackout) return;
+    if(S.doorBroken){ setHint('💥 门已损坏，无法关闭！'); return; }
+    if(S.doorClosed){
+      // 开门耗 1 格电
+      if(S.power < 1){ setHint('电力不足！开门需要 1%。'); return; }
+      S.power -= 1;
+      S.doorClosed = false; sfxOpen();
+      setHint(S.pos===5 ? '你打开了门——它就在外面！！' : '门开了。走廊一片漆黑。');
+    } else {
+      // 关门耗 1 格电
+      if(S.power < 1){ setHint('电力不足！关门需要 1%。'); return; }
+      S.power -= 1;
+      S.doorClosed = true; sfxClose();
+      setHint(S.pos===5 ? '门关上了。它被挡在外面。' : '门关上了。');
+    }
+    render();
+  }
+  function flashLight(){
+    if(S.blackout) return;
+    if(S.repair){ setHint('🔧 修复期间无法使用闪灯！'); return; }
+    if(S.breakerL || S.breakerR){ setHint('⚡ 配电箱坏了，闪灯无法使用！先修配电箱。'); return; }
+    if(S.flashCd > 0) return;
+    S.flashCd = 1;   // 冷却1秒
+    S.flashT = 4;    // 照亮4秒（怪物被持续照到3秒才击退，留1秒余量）
+    S.flashOnMon = 0;
+    // 门缝透光（闪灯在门外）
+    const dw = $('door-wrap');
+    if(dw) dw.classList.add('flash-lit');
+    sfxFlash();
+    setHint('💡 闪灯！门外走廊被照亮，照到怪物立即击退。');
+    render();
+  }
+  // 点击摄像头：关→开+切换 / 开且当前→关 / 开且其他→切换
+  function onCamBtn(i){
+    if(S.blackout) return;
+    if(S.repair){ setHint('🔧 修复期间无法查看监控！'); return; }
+    if(!S.camOn){
+      S.camOn = true; S.camActive = i; S.flash=false; S.flashDelay=1; sfxCamOn();
+      setHint('监控开启。' + camDesc());
+    } else if(S.camActive === i){
+      // 点击当前房间号：不关监控，仅提示
+      setHint('已在 CAM 0' + (i+1) + ' · ' + camDesc());
+    } else {
+      S.camActive = i; S.flash=false; S.flashDelay=1; sfxCamSwitch();
+      setHint('CAM 0' + (i+1) + ' · ' + camDesc());
+    }
+    render();
+  }
+  // 修复：监控坏了先修（配电箱坏→需重启一次，正常→直接修复）；无监控坏才修配电箱
+  function startRepair(){
+    if(S.blackout) return;
+    if(S.repair){ setHint('修复进行中…'); return; }
+    // 监控坏了→修监控（配电箱坏才需重启一次）
+    let target = S.camBroken[S.camActive] ? S.camActive : S.camBroken.indexOf(true);
+    if(target >= 0){
+      const needReboot = S.breakerL || S.breakerR;
+      S.repair = { type:'cam', stage: needReboot ? 'reboot' : 'repair', cam:target, t:0, dur:20 };
+      S.camOn = false;
+      setHint(needReboot ? '🔧 配电箱坏了，重启监控… 需要 10 秒。' : '🔧 修复监控… 需要 20 秒。期间无法看监控/用灯。');
+      sfxRepairStart(); render(); return;
+    }
+    // 无监控坏+配电箱坏→修配电箱（需开门）
+    if(S.breakerL || S.breakerR){
+      if(S.doorClosed){ setHint('🚪 开门才能看到走廊配电箱并修复！'); return; }
+      const side = S.breakerL ? 'L' : 'R';
+      S.repair = { type:'breaker', side, t:0, dur:5 };
+      S.camOn = false;
+      setHint('⚡ 修复' + (side==='L'?'左':'右') + '配电箱… 需要 5 秒。期间无法看监控/用灯。');
+      sfxRepairStart(); render(); return;
+    }
+    setHint('没有损坏的设备需要修复。');
+  }
+
+  // ============ 结束 ============
+  function showEnd(win){
+    const name = S.name || '陈默';
+    if(win){
+      el.end.className = 'screen win';
+      el.endEmoji.textContent = '🌅';
+      el.endTitle.textContent = '通关成功';
+      el.endSub.textContent = '早上 6:00。第一道阳光透过百叶窗照进来。\n你活着，它也没有来。至少——今晚。';
+      el.endStats.textContent = '守夜人：' + name + '　|　剩余电力 ' + Math.round(S.power) + '%\n下一夜，它只会更饿。';
+      sfxWin();
+    } else {
+      el.end.className = 'screen lose';
+      el.endEmoji.textContent = '☠️';
+      el.endTitle.textContent = '游戏结束';
+      el.endSub.textContent = '凌晨 ' + fmtTime(S.time) + '。\n「铁门」没能挡住它。保安室里的灯光，熄灭了。';
+      el.endStats.textContent = '守夜人：' + name + '　|　坚持到 ' + fmtTime(S.time) + '\n它还在等你，明晚再来。';
+    }
+    el.end.classList.remove('hidden');
+    el.game.classList.add('hidden');
+  }
+
+  // ============ 主循环（setInterval 驱动，后台也能运行） ============
+  function loop(){
+    if(!S || !S.running){ clearInterval(timer); timer = null; return; }
+    const now = performance.now();
+    const dt = Math.min(0.2, (now - last)/1000);
+    last = now;
+    tick(dt);
+  }
+
+  // ============ 启动 ============
+  function startGame(){
+    const name = '陈默';
+    const diff = document.querySelector('.diff-btn.active').dataset.diff;
+    S = defaults(diff);
+    S.name = name;
+    S.running = true;
+    el.start.classList.add('hidden');
+    el.end.classList.add('hidden');
+    el.game.classList.remove('hidden');
+    el.game.classList.remove('danger');
+    setHint('凌晨 12:00。一切安静得可怕。' + (diff==='hard'?'【困难】':''));
+    render();
+    last = performance.now();
+    if(timer) clearInterval(timer);
+    timer = setInterval(loop, 100);
+  }
+
+  // ============ 绑定 ============
+  document.getElementById('btn-start').addEventListener('click', ()=>{ audio(); startGame(); });
+  document.querySelectorAll('.diff-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('.diff-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+    });
+  });
+  document.getElementById('btn-again').addEventListener('click', ()=>{ audio(); startGame(); });
+
+  // 关于弹窗
+  const aboutModal = $('about-modal');
+  $('about-btn').addEventListener('click', ()=>{ audio(); aboutModal.classList.remove('hidden'); });
+  $('about-close').addEventListener('click', ()=> aboutModal.classList.add('hidden'));
+  aboutModal.addEventListener('click', e=>{ if(e.target === aboutModal) aboutModal.classList.add('hidden'); });
+
+  // 音量设置（主页滑块）
+  const volRange = $('vol-range'), volVal = $('vol-val');
+  if(volRange){
+    volRange.value = Math.round(VOLUME * 100);
+    volVal.textContent = Math.round(VOLUME * 100);
+    volRange.addEventListener('input', ()=>{
+      setVolume(parseInt(volRange.value) / 100);
+      volVal.textContent = volRange.value;
+    });
+    volRange.addEventListener('change', ()=> audio()); // 首次拖动时初始化音频
+  }
+
+  el.ctlDoor.addEventListener('click', toggleDoor);
+  el.ctlLight.addEventListener('click', flashLight);
+  el.ctlRepair.addEventListener('click', startRepair);
+
+  // 摄像头切换按钮（关→开+切 / 开且当前→关 / 开且其他→切）
+  camBtns.forEach((b,i)=>{
+    b.addEventListener('click', ()=> onCamBtn(i));
+  });
+
+  // 键盘支持
+  document.addEventListener('keydown', e=>{
+    if(!S || !S.running) return;
+    if(e.key==='d'||e.key==='D') toggleDoor();
+    if(e.key==='l'||e.key==='L') flashLight();
+    if(e.key>='1'&&e.key<='6') onCamBtn(parseInt(e.key)-1);
+  });
+
+  // 调试钩子（供开发/测试使用，不影响游戏）
+  window.__NG = () => S;
+
+})();
+</script>
+</body>
+</html>
