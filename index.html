@@ -787,7 +787,7 @@
       doorHp:100, doorBroken:false, camBroken:[false,false,false,false,false,false],
       repair:null, breakerL:false, breakerR:false, breakTimer:0, knockCd:0, stun:0, hide:0,
       flashT:0, flashCd:0, attacks:0, roomDim:0,
-      flash:false, flashDelay:0, flashOnMon:0,
+      flash:false, flashDelay:0, flashOnMon:0, doorOpenT:0,
       running:false, over:null, diff, base:0.07, d:d,
       hint:'凌晨 12:00。一切安静得可怕。', hintT:0
     };
@@ -916,6 +916,37 @@
   function sfxRepairStart(){ tone(400,0.1,0.05,'sine'); tone(600,0.1,0.05,'sine',0.12); }
   function sfxRepair(){ [523,659,784].forEach((f,i)=> tone(f,0.15,0.06,'sine',i*0.1)); }
   function sfxFail(){ tone(300,0.35,0.1,'sawtooth',0,150); tone(150,0.4,0.08,'square',0.1,70); }
+
+  // ============ 背景音乐（BGM）============
+  // 恐怖氛围：低音 drone + 小调下行旋律，循环播放
+  let bgmTimer = null, bgmNote = 0, bgmDrone = null;
+  const BGM_MELODY = [220, 261.6, 329.6, 293.7, 261.6, 246.9, 220, 196];  // A小调下行
+  const BGM_STEP = 1.6;   // 每音符间隔秒（缓慢，营造不安）
+  function startBGM(){
+    const a = audio(); if(!a || !master) return;
+    stopBGM();
+    // 低音 drone：持续 A1（55Hz）
+    const drone = a.createOscillator();
+    drone.type = 'sine'; drone.frequency.value = 55;
+    const dg = a.createGain(); dg.gain.value = 0.045;
+    // 缓慢波动让 drone 有呼吸感
+    drone.connect(dg); dg.connect(master);
+    drone.start();
+    bgmDrone = drone;
+    bgmNote = 0;
+    // 旋律循环调度
+    bgmTimer = setInterval(()=>{
+      const note = BGM_MELODY[bgmNote % BGM_MELODY.length];
+      tone(note, BGM_STEP*0.9, 0.055, 'sine', 0, note*0.97);       // 主旋律（缓慢下滑）
+      tone(note*1.5, BGM_STEP*0.6, 0.02, 'triangle', 0.08);        // 五度泛音
+      if(bgmNote % 4 === 0) tone(note/2, BGM_STEP*1.4, 0.035, 'sine', 0, note/2*0.96); // 低八度衬底
+      bgmNote++;
+    }, BGM_STEP * 1000);
+  }
+  function stopBGM(){
+    if(bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; }
+    if(bgmDrone){ try{ bgmDrone.stop(); }catch(e){} bgmDrone = null; }
+  }
 
   // ============ 工具 ============
   function fmtTime(t){
@@ -1056,6 +1087,17 @@
       S.progress = Math.min(1, S.progress + dt*0.012); // 没被盯上就逼近
     }
 
+    // 门开计时：7秒内没关门→火柴人直接到门口
+    if(!S.doorClosed && !S.doorBroken){
+      S.doorOpenT += dt;
+      if(S.doorOpenT >= 7 && S.pos !== 5){
+        // 强制怪物推进到门口
+        S.pos = 5; S.progress = 1; S.danger = 0;
+        setHint('⚠️ 门开太久！火柴人冲到门口了！快关门！');
+        sfxStep(5);
+      }
+    }
+
     // 门口判定：门是否有效阻挡
     const gateOK = !S.doorBroken && S.doorClosed;
     if(S.pos === 5 && !gateOK){
@@ -1178,11 +1220,13 @@
 
   function win(){
     S.over = 'win'; S.running = false;
+    stopBGM();
     showEnd(true);
   }
   function lose(){
     S.over = 'lose'; S.running = false;
     sfxLose();
+    stopBGM();
     showEnd(false);
   }
 
@@ -1312,13 +1356,13 @@
       // 开门耗 1 格电
       if(S.power < 1){ setHint('电力不足！开门需要 1%。'); return; }
       S.power -= 1;
-      S.doorClosed = false; sfxOpen();
+      S.doorClosed = false; S.doorOpenT = 0; sfxOpen();
       setHint(S.pos===5 ? '你打开了门——它就在外面！！' : '门开了。走廊一片漆黑。');
     } else {
       // 关门耗 1 格电
       if(S.power < 1){ setHint('电力不足！关门需要 1%。'); return; }
       S.power -= 1;
-      S.doorClosed = true; sfxClose();
+      S.doorClosed = true; S.doorOpenT = 0; sfxClose();
       setHint(S.pos===5 ? '门关上了。它被挡在外面。' : '门关上了。');
     }
     render();
@@ -1425,6 +1469,7 @@
     last = performance.now();
     if(timer) clearInterval(timer);
     timer = setInterval(loop, 100);
+    startBGM();   // 开始背景音乐
   }
 
   // ============ 绑定 ============
