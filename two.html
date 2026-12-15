@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<title>火柴人的午夜后宫 · 手机版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:#050508;color:#cfcfcf;
+  font-family:"Courier New",Consolas,monospace;
+  display:flex;flex-direction:column;align-items:center;
+  min-height:100vh;padding:8px;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;-webkit-touch-callout:none;
+}
+.wrap{
+  width:min(480px,100%);
+  display:flex;flex-direction:column;gap:8px;
+  max-height:100vh;
+}
+.hud{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 12px;background:#0e0e16;
+  border:1px solid #22223a;border-radius:8px;
+  font-size:15px;letter-spacing:1px;flex-shrink:0;
+}
+.hud span{white-space:nowrap}
+#power{color:#7ee787;font-weight:bold}
+#power.low{color:#ff4d4d;animation:blink .8s infinite}
+#power.crit{color:#ff1a1a;animation:blink .35s infinite}
+@keyframes blink{50%{opacity:.25}}
+.screen{
+  position:relative;background:#000;border:1px solid #22223a;
+  border-radius:8px;line-height:0;overflow:hidden;flex-shrink:0;
+}
+canvas{display:block;width:100%;height:auto;background:#000}
+.mapwrap{
+  background:#0c0c14;border:1px solid #22223a;border-radius:8px;
+  padding:5px;flex-shrink:0;line-height:0;
+}
+.mapwrap canvas{width:100%;height:auto;background:#0c0c14}
+.scan{position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.32) 0 2px,transparent 2px 4px)}
+.panel{background:#0e0e16;border:1px solid #22223a;border-radius:8px;
+  padding:10px;display:flex;flex-direction:column;gap:8px}
+.cams{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grp{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;
+  background:#12121c;border:1px solid #22223a;border-radius:8px;
+}
+.grp .tag{
+  grid-column:1/-1;font-size:12px;color:#6a6a7e;
+  text-align:center;letter-spacing:3px;padding-top:2px;
+}
+button{
+  font-family:inherit;font-size:15px;letter-spacing:1px;
+  background:#191926;color:#cfcfcf;border:1px solid #2c2c42;
+  padding:14px 4px;min-height:50px;border-radius:8px;
+  cursor:pointer;transition:background .12s,color .12s,border .12s;
+  touch-action:manipulation;
+}
+button:active{background:#2b2b40;transform:translateY(1px)}
+button.on{background:#1c3a26;border-color:#3f7a52;color:#9dffb4}
+button.act{background:#3a2f1a;border-color:#7a6234;color:#ffd68a}
+.ov{
+  position:fixed;inset:0;background:rgba(2,2,6,.78);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:18px;line-height:1.65;z-index:60;
+  backdrop-filter:blur(2px);
+}
+.ov.hide{display:none}
+.ov .card{
+  background:#10101a;border:1px solid #3a3a52;border-radius:14px;
+  padding:20px 18px;max-width:380px;width:100%;
+  box-shadow:0 10px 40px rgba(0,0,0,.7);
+}
+.ov h1{
+  font-size:clamp(19px,5.5vw,26px);color:#fff;
+  letter-spacing:3px;margin-bottom:10px;
+}
+.ov p{font-size:clamp(12px,3.5vw,14px);color:#a0a0b4;margin-bottom:16px}
+.ov p b{color:#ffd68a}
+.ov button{
+  padding:14px 40px;font-size:15px;min-height:52px;width:100%;
+  max-width:280px;
+}
+.hint{font-size:12px;color:#4a4a5e;text-align:center;line-height:1.8;flex-shrink:0}
+.repair{
+  width:100%;background:#3a2f1a;border:1px solid #7a6234;color:#ffd68a;
+  font-size:15px;padding:14px;min-height:50px;border-radius:8px;
+}
+.repair.on{background:#1f3a29;border-color:#3f7a52;color:#9dffb4}
+.boxui{background:#12121c;border:1px solid #22223a;border-radius:8px;padding:8px}
+.boxui .tag{font-size:12px;color:#6a6a7e;text-align:center;letter-spacing:2px;margin-bottom:6px}
+.boxrow{display:flex;gap:6px}
+.boxrow input{
+  flex:1;background:#0c0c14;border:1px solid #2c2c42;color:#cfcfcf;
+  font-family:inherit;font-size:16px;padding:10px;border-radius:8px;text-align:center;
+  letter-spacing:4px;min-height:50px;
+}
+.boxrow button{flex:1;min-height:50px}
+.boxmsg{font-size:12px;text-align:center;margin-top:5px;min-height:16px}
+.boxmsg.ok{color:#7ee787}
+.boxmsg.err{color:#ff5555}
+.fusecount{font-size:13px;color:#ffd68a;text-align:center;padding:8px;letter-spacing:1px}
+.papers{
+  position:absolute;top:8px;left:8px;right:8px;z-index:20;
+  display:none;flex-direction:column;gap:6px;pointer-events:auto;
+}
+.screen.blackout .papers{display:flex}
+.paper{
+  background:#d9d3b8;color:#2a2418;border:1px solid #b8b298;border-radius:6px;
+  padding:7px 10px;cursor:pointer;position:relative;overflow:hidden;
+  box-shadow:0 4px 12px rgba(0,0,0,.6);
+  transform:rotate(-1deg);
+  transition:transform .2s,opacity .2s;
+}
+.paper:nth-child(2){transform:rotate(1deg) translateX(4px)}
+.paper:nth-child(3){transform:rotate(-1.5deg)}
+.paper:hover{transform:scale(1.03) rotate(0)}
+.paper.burning{
+  animation:burn .9s forwards;
+}
+@keyframes burn{
+  0%{filter:none;transform:scale(1)}
+  30%{filter:brightness(1.2) sepia(1) hue-rotate(-20deg);transform:scale(1.05)}
+  100%{filter:brightness(0.1) sepia(1);transform:scale(0.8);opacity:0}
+}
+.paper-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.paper-title{font-size:13px;font-weight:bold;letter-spacing:1px}
+.paper-x{
+  background:none;border:none;color:#8a2a2a;font-size:16px;font-weight:bold;
+  cursor:pointer;padding:0 4px;min-height:auto;width:auto;
+}
+.paper-x:hover{color:#ff4444;transform:scale(1.3)}
+.paper-body{font-size:14px;line-height:1.5}
+.paper-sub{font-size:11px;color:#6a6048}
+/* ===== 游戏开始页 ===== */
+.startpage{
+  position:fixed;inset:0;z-index:100;background:#07070d;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;gap:14px;
+}
+.startpage.hide{display:none}
+.start-top{position:absolute;top:14px;right:16px}
+.morebtn{
+  background:#1c1c28;border:1px solid #33334a;color:#9a9aac;
+  font-size:13px;padding:8px 16px;border-radius:8px;min-height:40px;
+}
+.start-title{
+  font-size:clamp(26px,8vw,40px);color:#fff;letter-spacing:6px;
+  text-shadow:0 0 20px rgba(255,120,60,.4);margin:0;
+}
+.start-scene{width:100%;max-width:420px;background:#0c0c14;border:1px solid #22223a;border-radius:10px;overflow:hidden}
+.start-scene canvas{width:100%;height:auto;display:block}
+.start-main{
+  background:#3a2f1a;border:1px solid #7a6234;color:#ffd68a;
+  font-size:18px;letter-spacing:4px;padding:16px 48px;border-radius:10px;
+  min-height:56px;width:100%;max-width:300px;
+}
+.start-secret{
+  background:#14141e;border:1px solid #2c2c42;color:#6a6a7c;
+  font-size:13px;padding:12px 20px;border-radius:8px;min-height:44px;
+  width:100%;max-width:300px;
+}
+.start-secret.revealed{color:#ffd68a;border-color:#7a6234}
+.start-secret.dragging{transform:scale(1.02);border-color:#ffd68a}
+/* 模糊纸滑动进度 */
+.secret-swipe{font-size:11px;color:#5a5a6e;margin-top:-4px;letter-spacing:1px}
+/* 更多弹窗 */
+.modal{
+  position:fixed;inset:0;z-index:110;background:rgba(2,2,6,.8);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.modal-card{
+  background:#10101a;border:1px solid #3a3a52;border-radius:14px;
+  padding:22px;max-width:320px;width:100%;text-align:center;
+}
+.modal-head{font-size:18px;color:#ffd68a;letter-spacing:3px;margin-bottom:12px}
+.modal-body{font-size:15px;color:#cfcfcf;margin-bottom:18px;line-height:1.8}
+.modal-close{
+  background:#3a2f1a;border:1px solid #7a6234;color:#ffd68a;
+  font-size:14px;padding:12px 32px;border-radius:8px;min-height:48px;width:100%;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="startPage" class="startpage">
+    <div class="start-top">
+      <button id="moreBtn" class="morebtn">⋯ 更多</button>
+    </div>
+    <h1 class="start-title">笔具的复仇</h1>
+    <div class="start-scene">
+      <canvas id="startCanvas" width="480" height="200"></canvas>
+    </div>
+    <button id="startBtn" class="start-main">游 戏 开 始</button>
+    <button id="secretBtn" class="start-secret">一张模糊不清的纸</button>
+    <div id="moreModal" class="modal" style="display:none">
+      <div class="modal-card">
+        <div class="modal-head">更多</div>
+        <div class="modal-body">作者：小丸</div>
+        <button id="moreClose" class="modal-close">关 闭</button>
+      </div>
+    </div>
+  </div>
+  <div class="hud">
+    <span id="night">第 1 夜</span>
+    <span id="clock">12:00 AM</span>
+    <span id="power">电量 100%</span>
+  </div>
+  <div class="screen">
+    <canvas id="c" width="640" height="360"></canvas>
+    <div class="scan"></div>
+    <div class="papers" id="papers">
+      <div class="paper" data-paper="0">
+        <div class="paper-head"><span class="paper-title">📄 纸 1</span><button class="paper-x">✕</button></div>
+        <div class="paper-body">寻找三个保险丝<br><span class="paper-sub">用手电筒在监控里找</span></div>
+      </div>
+      <div class="paper" data-paper="1">
+        <div class="paper-head"><span class="paper-title">📄 纸 2</span><button class="paper-x">✕</button></div>
+        <div class="paper-body">找到可恶的老鼠<br><span class="paper-sub">它啃断了电线</span></div>
+      </div>
+      <div class="paper" data-paper="2">
+        <div class="paper-head"><span class="paper-title">📄 纸 3</span><button class="paper-x">✕</button></div>
+        <div class="paper-body">找到胶带修好电箱<br><span class="paper-sub">修好就能恢复供电</span></div>
+      </div>
+      <div class="paper" data-paper="3">
+        <div class="paper-head"><span class="paper-title">📄 纸 4</span><button class="paper-x">✕</button></div>
+        <div class="paper-body">有两张纸是假的<br><span class="paper-sub">想想我会怎么做</span></div>
+      </div>
+    </div>
+    <div class="ov" id="ov">
+      <div class="card">
+        <h1 id="ovT">火柴人的午夜后宫</h1>
+        <p id="ovP"></p>
+        <button id="ovB">开始值班</button>
+      </div>
+    </div>
+  </div>
+  <div class="mapwrap">
+    <canvas id="map" width="480" height="200"></canvas>
+  </div>
+  <div class="panel">
+    <div class="cams">
+      <button data-cam="office" class="act">办公室</button>
+      <button data-cam="front">CAM1</button>
+      <button data-cam="hall">CAM2</button>
+      <button data-cam="studio">CAM3</button>
+      <button data-cam="storage">CAM4</button>
+    </div>
+    <div class="doors">
+      <div class="grp">
+        <div class="tag">左 门</div>
+        <button id="dL">关门</button><button id="lL">开灯</button>
+      </div>
+      <div class="grp">
+        <div class="tag">右 门</div>
+        <button id="dR">关门</button><button id="lR">开灯</button>
+      </div>
+    </div>
+    <button id="repairBtn" class="repair" style="display:none">🔧 修复监控（29s）</button>
+    <div id="blackoutUI" style="display:none">
+      <div id="boxUI" class="boxui" style="display:none">
+        <div class="tag">显示屏下方密码箱</div>
+        <div class="boxrow">
+          <input id="pwInput" type="tel" inputmode="numeric" maxlength="4" placeholder="输入密码">
+          <button id="pwBtn">开箱</button>
+        </div>
+        <div class="boxmsg" id="boxMsg"></div>
+      </div>
+      <button id="flashBtn" class="repair" style="display:none">🔦 照亮（3s）</button>
+      <div class="fusecount" id="fuseCount">保险丝 0/3</div>
+    </div>
+    <div class="hint" id="hint" style="display:none">提示：配电箱的电线被小老鼠啃了，用手电筒在监控里找到保险丝</div>
+  </div>
+  <div class="hint">点击屏幕操作 · 也支持键盘：Q/E 关门 · A/D 开灯 · 1-5 切画面 · 空格 暂停</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById("c"),ctx=cv.getContext("2d");
+var W=640,H=360,NIGHT_SEC=150,MAX_NIGHT=5;
+var DEFS=[
+ {n:"阿线",c:"#f2f2f2",p:["front","hall"],s:"L",k:1.00},
+ {n:"铅笔",c:"#ffd27a",p:["studio","hall"],s:"L",k:0.88},
+ {n:"橡皮",c:"#8fd0ff",p:["storage"],s:"R",k:1.22},
+ {n:"墨点",c:"#c9a0ff",p:["studio","storage"],s:"R",k:1.02}
+];
+var SLOTS={
+ front:{x:[0.32,0.66],z:[1,1]},
+ hall:{x:[0.30,0.50,0.70],z:[0.70,1.05,0.70]},
+ studio:{x:[0.24,0.50,0.76],z:[0.85,1.05,0.85]},
+ storage:{x:[0.28,0.54,0.78],z:[0.95,1,0.88]}
+};
+var CAMN={front:"CAM 1  前台",hall:"CAM 2  走廊",studio:"CAM 3  制作室",storage:"CAM 4  储藏间"};
+var S={state:"menu",night:1,power:100,t:0,cam:"office",
+ door:{L:false,R:false},light:{L:false,R:false},
+ chars:[],anim:0,dead:"",deadT:0,scareT:0,scareWho:null,pause:false,
+ /* 监控损坏系统 */
+ camBroken:false,camBrokenT:0,camRepairT:0,repairing:false,
+ /* 铁门耐久系统 */
+ doorHP:{L:100,R:100},doorDurActive:false,knockCd:0,
+ /* 停电系统 */
+ blackout:false,doorClosedT:0,flashlight:false,flashT:0,
+ fuses:0,fuseFound:[false,false,false,false,false,false,false,false,false],
+ boxOpen:false,boxTried:false,blackoutDone:false,demandPending:false};
+window.S=S;window.DEFS=DEFS;
+
+var AC=null;
+function audio(){
+ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}
+ if(AC&&AC.state==="suspended")AC.resume();
+ return AC;
+}
+function tone(tp,f1,f2,d,v){
+ var a=audio();if(!a)return;
+ var t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+ o.type=tp;o.frequency.setValueAtTime(f1,t);
+ if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+ g.gain.setValueAtTime(v,t);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+ o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+0.02);
+}
+function noiseBurst(dur,v){
+ var a=audio();if(!a)return;
+ var n=a.sampleRate*dur,b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);
+ for(var i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);
+ var src=a.createBufferSource();src.buffer=b;
+ var g=a.createGain();g.gain.value=v;
+ src.connect(g);g.connect(a.destination);src.start();
+}
+/* 超大声敲门：三连击 + 低频冲击 */
+function knock(loud){
+ var a=audio();if(!a)return;
+ var base=loud?1.0:0.6;
+ var t=a.currentTime;
+ for(var i=0;i<3;i++){
+  var tt=t+i*0.16;
+  var o=a.createOscillator(),g=a.createGain();
+  o.type="square";
+  o.frequency.setValueAtTime(120,tt);
+  o.frequency.exponentialRampToValueAtTime(40,tt+0.09);
+  g.gain.setValueAtTime(0.9*base,tt);
+  g.gain.exponentialRampToValueAtTime(0.0001,tt+0.12);
+  o.connect(g);g.connect(a.destination);o.start(tt);o.stop(tt+0.14);
+  /* 敲击噪声 */
+  var n=a.sampleRate*0.06,buf=a.createBuffer(1,n,a.sampleRate),ch=buf.getChannelData(0);
+  for(var j=0;j<n;j++)ch[j]=(Math.random()*2-1)*(1-j/n);
+  var src=a.createBufferSource();src.buffer=buf;
+  var ng=a.createGain();ng.gain.value=0.55*base;
+  src.connect(ng);ng.connect(a.destination);src.start(tt);
+ }
+}
+function sfx(k){
+ if(k==="cam")tone("square",900,null,0.07,0.10);
+ else if(k==="door"){tone("triangle",110,45,0.2,0.45);knock(false);}
+ else if(k==="light")tone("sine",1400,null,0.06,0.09);
+ else if(k==="warn")tone("sawtooth",180,120,0.16,0.15);
+ else if(k==="die"){tone("sawtooth",320,28,1.1,0.4);noiseBurst(0.9,0.35);}
+ else if(k==="scare"){tone("square",200,60,0.5,0.6);noiseBurst(0.4,0.5);}
+ else if(k==="knock"){knock(true);}
+ else if(k==="win"){
+  var a=audio();if(!a)return;
+  [523,659,784,1046].forEach(function(f,i){
+   var t=a.currentTime+i*0.13,o=a.createOscillator(),g=a.createGain();
+   o.type="sine";o.frequency.value=f;
+   g.gain.setValueAtTime(0.0001,t);
+   g.gain.exponentialRampToValueAtTime(0.25,t+0.02);
+   g.gain.exponentialRampToValueAtTime(0.0001,t+0.4);
+   o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+0.45);
+  });
+ }
+}
+
+/* ---- 背景音乐：阴森低音循环（纯合成，无外部文件） ---- */
+var BGM={
+ on:false,
+ nodes:[],
+ timer:null,
+ step:0
+};
+window.BGM=BGM;
+function bgmPad(a,t,freq,dur,vol){
+ var o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+ o.type="sine";o.frequency.value=freq;
+ f.type="lowpass";f.frequency.value=300;
+ g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(vol,t+0.6);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(f);f.connect(g);g.connect(a.destination);
+ o.start(t);o.stop(t+dur+0.05);
+ BGM.nodes.push(o);
+}
+function bgmTick(){
+ var a=audio();
+ if(!a||!BGM.on)return;
+ var t=a.currentTime;
+ /* 低音铺底：A1 + 低八度，缓慢起伏 */
+ bgmPad(a,t,55,6.0,0.05);
+ bgmPad(a,t,110,6.0,0.03);
+ /* 每几步一个阴森的不和谐单音，营造不安 */
+ BGM.step++;
+ if(BGM.step%4===0){
+  var notes=[220,233.08,246.94,261.63,207.65];
+  var n=notes[Math.floor(Math.random()*notes.length)];
+  bgmPad(a,t+Math.random()*1.5,n,3.5,0.025);
+ }
+ /* 间隔约 4-5 秒 */
+ BGM.timer=setTimeout(bgmTick,4000+Math.random()*1200);
+}
+function startBGM(){
+ if(BGM.on)return;
+ var a=audio();if(!a)return;
+ BGM.on=true;BGM.step=0;
+ bgmTick();
+}
+function stopBGM(){
+ BGM.on=false;
+ if(BGM.timer){clearTimeout(BGM.timer);BGM.timer=null;}
+ BGM.nodes.forEach(function(o){try{o.stop();}catch(e){}});
+ BGM.nodes=[];
+}
+
+function stick(x,by,h,col,armA,legA,blink){
+ ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.6,h*0.035);ctx.lineCap="round";
+ var hr=h*0.145,cy=by-h+hr,neck=cy+hr,hip=by-h*0.42;
+ ctx.beginPath();ctx.arc(x,cy,hr,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x,neck);ctx.lineTo(x,hip);ctx.stroke();
+ var sh=neck+h*0.04,al=h*0.27;
+ ctx.beginPath();
+ ctx.moveTo(x,sh);ctx.lineTo(x-Math.sin(armA)*al,sh+Math.cos(armA)*al);
+ ctx.moveTo(x,sh);ctx.lineTo(x+Math.sin(armA)*al,sh+Math.cos(armA)*al);
+ ctx.stroke();
+ var ll=by-hip;
+ ctx.beginPath();
+ ctx.moveTo(x,hip);ctx.lineTo(x-Math.sin(legA)*ll,by);
+ ctx.moveTo(x,hip);ctx.lineTo(x+Math.sin(legA)*ll,by);
+ ctx.stroke();
+ ctx.fillStyle="#0b0b12";
+ var er=Math.max(1,hr*0.13);
+ if(blink){
+  ctx.beginPath();ctx.arc(x-hr*0.33,cy-hr*0.12,er,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(x+hr*0.33,cy-hr*0.12,er,0,Math.PI*2);ctx.fill();
+ }else{
+  ctx.beginPath();
+  ctx.moveTo(x-hr*0.42,cy-hr*0.18);ctx.lineTo(x-hr*0.24,cy-hr*0.06);
+  ctx.moveTo(x+hr*0.42,cy-hr*0.18);ctx.lineTo(x+hr*0.24,cy-hr*0.06);
+  ctx.stroke();
+ }
+}
+
+function bgFront(){
+ ctx.fillStyle="#23232b";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#1a1a21";ctx.fillRect(0,H*0.66,W,H*0.34);
+ ctx.strokeStyle="#23232c";ctx.lineWidth=1;
+ for(var i=0;i<7;i++){var y=H*0.68+i*H*0.045;
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ ctx.fillStyle="#2a2a33";ctx.fillRect(W*0.06,H*0.06,W*0.88,H*0.60);
+ ctx.strokeStyle="#33333d";ctx.lineWidth=2;
+ ctx.strokeRect(W*0.06,H*0.06,W*0.88,H*0.60);
+ ctx.fillStyle="#d9d3b8";ctx.fillRect(W*0.12,H*0.12,W*0.30,H*0.16);
+ ctx.fillStyle="#3b3b46";ctx.fillRect(W*0.18,H*0.54,W*0.64,H*0.16);
+ ctx.fillStyle="#1b2430";ctx.fillRect(W*0.44,H*0.47,W*0.12,H*0.075);
+ ctx.fillStyle="#2a2a33";ctx.textAlign="left";ctx.font="10px monospace";
+ ctx.fillText("火柴人动画工作室",W*0.135,H*0.20);
+}
+function bgHall(){
+ ctx.fillStyle="#1c1c23";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#15151b";
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W*0.68,H*0.24);ctx.lineTo(W*0.32,H*0.24);ctx.fill();
+ ctx.fillStyle="#26262e";
+ ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W,H);ctx.lineTo(W*0.68,H*0.76);ctx.lineTo(W*0.32,H*0.76);ctx.fill();
+ ctx.fillStyle="#2e2e38";ctx.fillRect(W*0.32,H*0.24,W*0.36,H*0.52);
+ ctx.strokeStyle="#33333d";ctx.lineWidth=1;
+ for(var i=0;i<=6;i++){var p=i/6,y=H-H*0.24*p;
+  ctx.beginPath();ctx.moveTo(W*0.32*p,y);ctx.lineTo(W-W*0.32*p,y);ctx.stroke();}
+ ctx.fillStyle="#4a4a58";ctx.fillRect(W*0.44,H*0.34,W*0.12,H*0.42);
+ ctx.fillStyle="#ffe4aa";ctx.fillRect(W*0.46,H*0.255,W*0.08,H*0.03);
+}
+function bgStudio(){
+ ctx.fillStyle="#2b2b24";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#1e1e1a";ctx.fillRect(0,H*0.66,W,H*0.34);
+ ctx.fillStyle="#3a3a2e";ctx.fillRect(W*0.04,H*0.05,W*0.92,H*0.44);
+ for(var i=0;i<6;i++){
+  var col=i%3,row=Math.floor(i/3),x=W*0.09+col*W*0.30,y=H*0.09+row*H*0.19;
+  ctx.fillStyle="#dcd8c4";ctx.fillRect(x,y,W*0.22,H*0.15);
+  ctx.strokeStyle="#6a6450";ctx.lineWidth=1;
+  var cx=x+W*0.11,cy=y+H*0.06;
+  ctx.beginPath();ctx.arc(cx,cy,H*0.022,0,Math.PI*2);
+  ctx.moveTo(cx,cy+H*0.022);ctx.lineTo(cx,cy+H*0.068);
+  ctx.moveTo(cx,cy+H*0.04);ctx.lineTo(cx-H*0.026,cy+H*0.06);
+  ctx.moveTo(cx,cy+H*0.04);ctx.lineTo(cx+H*0.026,cy+H*0.06);
+  ctx.stroke();
+ }
+ ctx.fillStyle="#3e3e32";ctx.fillRect(W*0.10,H*0.56,W*0.80,H*0.12);
+ ctx.fillStyle="#242428";ctx.fillRect(W*0.16,H*0.515,W*0.14,H*0.045);
+ ctx.fillStyle="#242428";ctx.fillRect(W*0.62,H*0.515,W*0.14,H*0.045);
+}
+function bgStorage(){
+ ctx.fillStyle="#232b27";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#181e1b";ctx.fillRect(0,H*0.66,W,H*0.34);
+ [W*0.05,W*0.65].forEach(function(sx){
+  ctx.fillStyle="#2f3b35";ctx.fillRect(sx,H*0.08,W*0.30,H*0.58);
+  ctx.strokeStyle="#3f4f47";ctx.lineWidth=2;
+  for(var i=0;i<4;i++){var y=H*0.12+i*H*0.14;
+   ctx.beginPath();ctx.moveTo(sx,y);ctx.lineTo(sx+W*0.30,y);ctx.stroke();}
+  ctx.fillStyle="#6a5c46";
+  for(var j=0;j<3;j++){
+   ctx.fillRect(sx+W*0.03+j*W*0.09,H*0.14,W*0.07,H*0.10);
+   ctx.fillRect(sx+W*0.04+j*W*0.09,H*0.42,W*0.07,H*0.10);
+  }
+ });
+ ctx.fillStyle="#5a4e3c";ctx.fillRect(W*0.40,H*0.62,W*0.20,H*0.10);
+}
+
+function bgOffice(){
+ ctx.fillStyle="#1c1c24";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#15151b";ctx.fillRect(0,H*0.70,W,H*0.30);
+ ctx.fillStyle="#0a0a10";
+ ctx.fillRect(W*0.02,H*0.20,W*0.17,H*0.62);
+ ctx.fillRect(W*0.81,H*0.20,W*0.17,H*0.62);
+ function glow(cx,cy,r){
+  var g=ctx.createRadialGradient(cx,cy,6,cx,cy,r);
+  g.addColorStop(0,"rgba(255,240,200,0.6)");
+  g.addColorStop(1,"rgba(255,240,200,0)");
+  ctx.fillStyle=g;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ }
+ if(S.light.L&&!S.door.L)glow(W*0.105,H*0.5,H*0.42);
+ if(S.light.R&&!S.door.R)glow(W*0.895,H*0.5,H*0.42);
+ S.chars.forEach(function(c){
+  if(!c.atDoor||S.door[c.s.s]||!S.light[c.s.s])return;
+  var x=c.s.s==="L"?W*0.105:W*0.895;
+  var sway=Math.sin(S.anim*5)*3;
+  stick(x+sway,H*0.80,H*0.34,c.s.c,1.15,0.30,Math.floor(S.anim*1.5)%2===0);
+ });
+ function panel(x){
+  ctx.fillStyle="#3d3d4a";ctx.fillRect(x,H*0.20,W*0.17,H*0.62);
+  ctx.fillStyle="#4a4a5a";ctx.fillRect(x+4,H*0.20+4,W*0.17-8,H*0.62-8);
+  ctx.strokeStyle="#5a5a70";ctx.lineWidth=2;
+  for(var i=0;i<4;i++){var y=H*0.20+H*0.62*(0.22+i*0.20);
+   ctx.beginPath();ctx.moveTo(x+8,y);ctx.lineTo(x+W*0.17-8,y);ctx.stroke();}
+ }
+ if(S.door.L)panel(W*0.02);
+ if(S.door.R)panel(W*0.81);
+ ctx.strokeStyle="#3a3a4a";ctx.lineWidth=3;
+ ctx.strokeRect(W*0.02,H*0.20,W*0.17,H*0.62);
+ ctx.strokeRect(W*0.81,H*0.20,W*0.17,H*0.62);
+ function lamp(cx,on){
+  if(on){
+   ctx.beginPath();ctx.arc(cx,H*0.165,11,0,Math.PI*2);
+   ctx.fillStyle="rgba(255,77,77,.22)";ctx.fill();
+  }
+  ctx.beginPath();ctx.arc(cx,H*0.165,4.5,0,Math.PI*2);
+  ctx.fillStyle=on?"#ff4d4d":"#2c2c38";ctx.fill();
+ }
+ var wl=false,wr=false;
+ S.chars.forEach(function(c){
+  if(c.atDoor&&!S.door[c.s.s]){if(c.s.s==="L")wl=true;else wr=true;}
+ });
+ lamp(W*0.105,wl);lamp(W*0.895,wr);
+ ctx.fillStyle="#2b2b35";ctx.fillRect(W*0.24,H*0.62,W*0.52,H*0.15);
+ ctx.fillStyle="#3a3a48";ctx.fillRect(W*0.36,H*0.47,W*0.28,H*0.135);
+ ctx.fillStyle="#16202c";ctx.fillRect(W*0.372,H*0.482,W*0.256,H*0.111);
+ ctx.fillStyle="#4f9ec4";ctx.textAlign="left";ctx.font="11px monospace";
+ ctx.fillText("NIGHT SHIFT",W*0.398,H*0.535);
+ ctx.font="9px monospace";
+ ctx.fillText("PWR "+Math.ceil(S.power)+"%",W*0.398,H*0.575);
+
+ /* ===== 两门中间的电脑显示屏 ===== */
+ var dspX=W*0.36,dspY=H*0.30,dspW=W*0.28,dspH=H*0.15;
+ ctx.fillStyle="#22222e";ctx.fillRect(dspX-6,dspY-6,dspW+12,dspH+12);
+ ctx.strokeStyle="#3a3a4c";ctx.lineWidth=2;
+ ctx.strokeRect(dspX-6,dspY-6,dspW+12,dspH+12);
+ if(S.camBroken){
+  /* 监控损坏：故障条纹闪烁 */
+  ctx.fillStyle="#101018";ctx.fillRect(dspX,dspY,dspW,dspH);
+  for(var bi=0;bi<8;bi++){
+   var fy=dspY+((S.anim*40+bi*18)%dspH);
+   ctx.fillStyle="rgba(120,120,140,"+(0.3+Math.random()*0.3).toFixed(3)+")";
+   ctx.fillRect(dspX,fy,dspW,2);
+  }
+  ctx.fillStyle="#ff5555";ctx.font="9px monospace";ctx.textAlign="center";
+  ctx.fillText("监控损坏",dspX+dspW/2,dspY+dspH/2);
+  ctx.fillStyle="#ffaa66";ctx.font="8px monospace";
+  ctx.fillText("修复中 "+Math.ceil(S.camRepairT)+"s",dspX+dspW/2,dspY+dspH/2+11);
+ }else{
+  ctx.fillStyle="#16202c";ctx.fillRect(dspX,dspY,dspW,dspH);
+  ctx.fillStyle="#4f9ec4";ctx.font="9px monospace";ctx.textAlign="center";
+  ctx.fillText("监控 正常",dspX+dspW/2,dspY+dspH/2);
+ }
+ ctx.textAlign="left";
+
+ /* ===== 显示屏下方的密码箱（停电时可见） ===== */
+ if(S.blackout&&!S.boxOpen){
+  var bx2=dspX+dspW/2,by2=dspY+dspH+22;
+  ctx.fillStyle="#2a2a34";ctx.fillRect(bx2-34,by2-14,68,28);
+  ctx.strokeStyle="#8a6a4a";ctx.lineWidth=2;
+  ctx.strokeRect(bx2-34,by2-14,68,28);
+  ctx.fillStyle="#ffd68a";ctx.font="10px monospace";ctx.textAlign="center";
+  ctx.fillText("🔐 密码箱",bx2,by2+3);
+  ctx.textAlign="left";
+ }
+
+ /* ===== 铁门耐久显示（损坏超39秒激活后） ===== */
+ if(S.doorDurActive){
+  ["L","R"].forEach(function(sd){
+   var bx=sd==="L"?W*0.02:W*0.81;
+   var hp=S.doorHP[sd];
+   var bw=W*0.17,bh=12;
+   var by=H*0.86;
+   ctx.fillStyle="#1a1a24";ctx.fillRect(bx,by,bw,bh);
+   ctx.fillStyle=hp>50?"#7ee787":(hp>20?"#ffd68a":"#ff5555");
+   ctx.fillRect(bx,by,bw*(hp/100),bh);
+   ctx.strokeStyle="#3a3a4c";ctx.lineWidth=1;
+   ctx.strokeRect(bx,by,bw,bh);
+   ctx.fillStyle="#e8e8e8";ctx.font="8px monospace";ctx.textAlign="center";
+   ctx.fillText((sd==="L"?"左门":"右门")+" "+hp, bx+bw/2, by-3);
+   ctx.textAlign="left";
+  });
+ }
+
+ if(S.power<20){
+  var a=(Math.sin(S.anim*9)+1)*0.5*0.15;
+  ctx.fillStyle="rgba(255,40,40,"+a.toFixed(3)+")";
+  ctx.fillRect(0,0,W,H);
+ }
+}
+
+function camRoom(id){
+ if(id==="front")bgFront();
+ else if(id==="hall")bgHall();
+ else if(id==="studio")bgStudio();
+ else bgStorage();
+ var sl=SLOTS[id];
+ var here=S.chars.filter(function(c){return !c.atDoor&&c.s.p[c.pos]===id;});
+ here.forEach(function(c,i){
+  var k=i%sl.x.length;
+  var bob=Math.sin(S.anim*2.6+i*1.9)*2;
+  var step=Math.sin(S.anim*6+i*2);
+  stick(W*sl.x[k],H*0.88+bob,H*0.33*sl.z[k],c.s.c,
+   0.5+Math.sin(S.anim*2.6+i)*0.12,0.32+step*0.05,
+   Math.floor(S.anim*1.2+i)%2===0);
+ });
+}
+function camOverlay(id){
+ ctx.fillStyle="rgba(0,0,0,.55)";
+ ctx.fillRect(0,0,W,26);ctx.fillRect(0,H-22,W,22);
+ ctx.fillStyle="#9fd0a8";ctx.textAlign="left";ctx.font="13px monospace";
+ ctx.fillText(CAMN[id],12,18);
+ ctx.fillStyle="#ff5b5b";ctx.textAlign="right";
+ ctx.fillText("● REC",W-12,18);
+ ctx.fillStyle="#7a8a7a";ctx.font="11px monospace";ctx.textAlign="left";
+ ctx.fillText(clockText(),12,H-7);
+ ctx.textAlign="right";ctx.fillText("NIGHT "+S.night,W-12,H-7);
+ for(var i=0;i<40;i++){
+  ctx.fillStyle="rgba(255,255,255,"+(Math.random()*0.09).toFixed(3)+")";
+  ctx.fillRect(Math.random()*W,26+Math.random()*(H-48),2,1);
+ }
+}
+
+/* ---- 小地图：房间连接 + 角色位置 ---- */
+var MAPW=480,MAPH=200;
+var MAPROOMS={
+ office:{x:0.62,y:0.50,label:"办公室"},
+ front:{x:0.16,y:0.16,label:"前台"},
+ hall:{x:0.35,y:0.50,label:"走廊"},
+ studio:{x:0.16,y:0.50,label:"制作室"},
+ storage:{x:0.16,y:0.84,label:"储藏间"}
+};
+var MAPLINKS=[
+ ["hall","front"],
+ ["hall","studio"],
+ ["hall","storage"],
+ ["hall","L"],
+ ["L","office"],
+ ["hall","R"],
+ ["R","office"]
+];
+/* 办公室上下的门位置：左门在上，右门在下 */
+var MAPDOORS={
+ L:{x:0.62,y:0.22},
+ R:{x:0.62,y:0.78}
+};
+/* 取地图坐标：房间或门统一处理 */
+function mapXY(key){
+ if(MAPDOORS[key])return MAPDOORS[key];
+ return MAPROOMS[key];
+}
+function drawMap(){
+ var mc=document.getElementById("map");
+ if(!mc)return;
+ var mx=mc.getContext("2d");
+ mx.clearRect(0,0,MAPW,MAPH);
+ mx.fillStyle="#0c0c14";mx.fillRect(0,0,MAPW,MAPH);
+
+ /* 连线路 */
+ mx.strokeStyle="#2e2e3c";mx.lineWidth=3;
+ MAPLINKS.forEach(function(l){
+  var a=mapXY(l[0]),b=mapXY(l[1]);
+  mx.beginPath();
+  mx.moveTo(a.x*MAPW,a.y*MAPH);
+  mx.lineTo(b.x*MAPW,b.y*MAPH);
+  mx.stroke();
+ });
+
+ /* 房间框 */
+ Object.keys(MAPROOMS).forEach(function(id){
+  var r=MAPROOMS[id];
+  var px=r.x*MAPW,py=r.y*MAPH;
+  var on=S.cam===id;
+  mx.fillStyle=on?"#3a2f1a":"#191924";
+  mx.strokeStyle=on?"#ffd68a":"#3a3a4c";
+  mx.lineWidth=on?2.5:1.5;
+  var w=64,h=34;
+  mx.fillRect(px-w/2,py-h/2,w,h);
+  mx.strokeRect(px-w/2,py-h/2,w,h);
+  mx.fillStyle=on?"#ffd68a":"#8a8a9c";
+  mx.font="10px monospace";mx.textAlign="center";
+  mx.fillText(r.label,px,py+4);
+ });
+
+ /* 左右门标记（办公室上方/下方） */
+ ["L","R"].forEach(function(sd){
+  var d=MAPDOORS[sd];
+  var px=d.x*MAPW,py=d.y*MAPH;
+  /* 门口有人的角色 */
+  var there=S.chars.filter(function(c){return c.atDoor&&c.s.s===sd;});
+  var active=there.length>0;
+  mx.fillStyle=active?"#5a1f1f":"#1a1a24";
+  mx.strokeStyle=active?"#ff5555":"#3a3a4c";
+  mx.lineWidth=active?2.5:1.5;
+  var w=22,h=26;
+  mx.fillRect(px-w/2,py-h/2,w,h);
+  mx.strokeRect(px-w/2,py-h/2,w,h);
+  mx.fillStyle=active?"#ff7777":"#6a6a7c";
+  mx.font="9px monospace";
+  mx.fillText(sd==="L"?"左门":"右门",px,py+3);
+  /* 门口角色点：左门点在上方外侧，右门点在下方外侧 */
+  there.forEach(function(c,i){
+   mx.fillStyle=c.s.c;
+   mx.beginPath();
+   var ox=(i-0.5)*10;
+   var oy=sd==="L"?-h/2-8:h/2+8;
+   mx.arc(px+ox,py+oy,4,0,Math.PI*2);
+   mx.fill();
+   mx.strokeStyle="#000";mx.lineWidth=1;mx.stroke();
+  });
+ });
+
+ /* 角色位置点 */
+ S.chars.forEach(function(c,i){
+  var rid;
+  var px,py;
+  if(c.atDoor){
+   var d=MAPDOORS[c.s.s];
+   px=d.x*MAPW;py=d.y*MAPH;
+   /* 左门点在上方外侧，右门点在下方外侧 */
+   px+=(i-0.5)*8;
+   py+=(c.s.s==="L"?-26:26);
+  }else{
+   rid=c.s.p[c.pos];
+   var r=MAPROOMS[rid];
+   px=r.x*MAPW;py=r.y*MAPH;
+   var ox=[-14,14,-8,8][i%4],oy=[-9,-9,9,9][i%4];
+   px+=ox;py+=oy;
+  }
+  /* 名字标签（点在下方，名字在下更清晰） */
+  mx.font="8px monospace";
+  var name=c.s.n;
+  var tw=mx.measureText(name).width;
+  mx.fillStyle="rgba(8,8,12,.85)";
+  mx.fillRect(px-tw/2-3,py+7,tw+6,12);
+  mx.fillStyle=c.s.c;
+  mx.textAlign="center";
+  mx.fillText(name,px,py+16);
+  /* 角色点 */
+  mx.fillStyle=c.s.c;
+  mx.beginPath();
+  mx.arc(px,py,5,0,Math.PI*2);
+  mx.fill();
+  mx.strokeStyle="#000";mx.lineWidth=1;
+  mx.stroke();
+ });
+
+ /* 办公室标记为玩家位置 */
+ mx.fillStyle="#7ee787";
+ mx.beginPath();
+ mx.arc(MAPROOMS.office.x*MAPW,MAPROOMS.office.y*MAPH,3,0,Math.PI*2);
+ mx.fill();
+}
+function renderScare(){
+ var p=Math.min(1,S.scareT/0.55),zoom=1+p*3,sx=W/2,sy=H/2;
+ ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+ ctx.save();
+ ctx.translate(sx,sy);ctx.scale(zoom,zoom);ctx.translate(-sx,-sy);
+ var jx=(Math.random()-0.5)*14,jy=(Math.random()-0.5)*10;
+ stick(W*0.5+jx,H*1.05+jy,H*0.9*(0.8+p),S.scareWho.c,1.4,0.2,false);
+ ctx.restore();
+ ctx.fillStyle="rgba(160,0,0,"+(0.1+Math.random()*0.2).toFixed(3)+")";
+ ctx.fillRect(0,0,W,H);
+}
+function clockText(){
+ var p=Math.min(1,S.t/NIGHT_SEC);
+ var m=Math.floor(p*360),h=Math.floor(m/60),mm=m%60;
+ return (h===0?12:h)+":"+(mm<10?"0":"")+mm+" AM";
+}
+
+function baseGap(){return Math.max(2.8,7.4-(S.night-1)*0.8);}
+function initChars(){
+ var g=baseGap();
+ S.chars=DEFS.map(function(d){
+  return {s:d,pos:0,wait:g*d.k*(0.5+Math.random()*0.9),atDoor:false,timer:0,knocked:false};
+ });
+}
+function die(who){
+ if(S.state!=="play")return;
+ var c=null;
+ for(var i=0;i<S.chars.length;i++)if(S.chars[i].s.n===who)c=S.chars[i];
+ S.state="scare";S.scareWho=c?c.s:DEFS[0];S.scareT=0;
+ stopBGM();
+ sfx("scare");
+ setTimeout(function(){
+  S.state="dead";S.dead=who;S.deadT=0;sfx("die");
+  setTimeout(function(){
+   /* 选神死亡：特殊文案 */
+   if(who==="你"){
+    showOv("你 选 了 神",
+     "黑暗中的声音笑了：<br>「你选神，那我就是你的神了。」<br><br>你的身体被一条条擦去。",
+     "重来一夜",function(){intro(1);});
+    return;
+   }
+   showOv("擦 掉 了",
+    who+" 站在你面前。<br>你被一条线一条线地擦去了。<br><br>坚持到 "+clockText(),
+    "重来一夜",function(){intro(1);});
+  },600);
+ },700);
+}
+function winNight(){
+ if(S.state!=="play")return;
+ S.state="win";stopBGM();sfx("win");
+ if(S.night<MAX_NIGHT){
+  showOv("5 : 59 AM",
+   "天亮了。火柴人们躺回纸上。<br>第 "+S.night+" 夜，过关。",
+   "进入第 "+(S.night+1)+" 夜",function(){intro(S.night+1);});
+ }else{
+  showOv("下 班 了",
+   "五个夜晚，你一次都没被擦掉。<br>阿线在门口对你点了一下头，转身走回纸里。<br><br>纸还在，你也还在。",
+   "再值一遍",function(){intro(1);});
+ }
+}
+function update(dt){
+ if(S.pause)return;
+ /* 停电时：时间停止流动（卡在4:30），修好电箱恢复后才继续 */
+ if(!S.blackout){
+  S.t+=dt;
+ }
+ if(S.t>=NIGHT_SEC){winNight();return;}
+ /* 前期耗电慢，随时间加快：系数从1倍涨到2.5倍 */
+ var timeF=1+(S.t/NIGHT_SEC)*1.5;
+ var drain=(0.05+0.12*(S.t/NIGHT_SEC));
+ if(S.cam!=="office")drain+=0.25*timeF;
+ if(S.door.L)drain+=0.30*timeF;
+ if(S.door.R)drain+=0.30*timeF;
+ if(S.light.L)drain+=0.18*timeF;
+ if(S.light.R)drain+=0.18*timeF;
+ var before=S.power;
+ S.power=Math.max(0,S.power-drain*dt);
+ if(S.power<=0){S.door.L=false;S.door.R=false;S.light.L=false;S.light.R=false;}
+ if(before>=20&&S.power<20)sfx("warn");
+
+ /* ===== 监控损坏 / 铁门耐久系统 ===== */
+ /* 双门同时关上：40% 概率触发监控损坏（每夜只判定一次事件） */
+ if(S.door.L&&S.door.R&&!S.camBroken&&!S.bothClosedFired){
+  S.bothClosedFired=true;
+  if(Math.random()<0.4){
+   S.camBroken=true;S.camBrokenT=0;S.camRepairT=29;S.repairing=false;
+   sfx("warn");sfx("die");
+  }
+ }
+ /* 打开任一扇门则重置双门判定 */
+ if(!(S.door.L&&S.door.R))S.bothClosedFired=false;
+
+ /* 监控损坏时：计时 + 频繁敲门 + 超39秒触发耐久 */
+ if(S.camBroken){
+  S.camBrokenT+=dt;
+  /* 频繁敲门（约每2.5秒一次） */
+  S.knockCd-=dt;
+  if(S.knockCd<=0){
+   sfx("knock");S.knockCd=2.5;
+  }
+  /* 损坏超39秒：激活铁门耐久 */
+  if(S.camBrokenT>39&&!S.doorDurActive){
+   S.doorDurActive=true;S.doorHP={L:100,R:100};
+   sfx("warn");
+  }
+  /* 修复中倒计时 */
+  if(S.repairing){
+   S.camRepairT-=dt;
+   if(S.camRepairT<=0){
+    S.camBroken=false;S.camBrokenT=0;S.repairing=false;S.doorDurActive=false;
+    /* 修复成功奖励30电量（上限100） */
+    S.power=Math.min(100,S.power+20);
+    sfx("win");
+   }
+  }
+ }
+ /* ===== 停电系统：4:30 AM 触发停电 ===== */
+ /* 4:30 AM 对应时间：一夜150秒，4.5/6=0.75 → 112.5秒 */
+ var BLACKOUT_T=NIGHT_SEC*0.75;
+ /* 时间到达4:30且未停电（且本夜未停过电）：触发停电 */
+ if(S.t>=BLACKOUT_T&&!S.blackout&&!S.blackoutDone){
+  S.blackout=true;S.flashT=0;S.blackoutDone=true;
+  sfx("die");
+ }
+ /* 停电时：手电筒照亮倒计时 */
+ if(S.blackout&&S.flashlight){
+  if(S.flashT>0)S.flashT-=dt;
+ }
+ /* 集齐3个真保险丝：恢复供电 + 恢复时间流动 + 再+50电 */
+ if(S.blackout&&S.fuses>=3){
+  S.blackout=false;S.fuses=0;
+  S.fuseFound=[false,false,false,false,false,false,false,false,false];
+  S.power=Math.min(100,S.power+50);
+  sfx("win");
+ }
+ var g=baseGap();
+ for(var i=0;i<S.chars.length;i++){
+  var c=S.chars[i];
+  if(c.atDoor){
+   c.timer-=dt;
+   if(!c.knocked){
+    sfx("knock");c.knocked=true;
+    /* 耐久激活后，每敲一下扣10耐久 */
+    if(S.doorDurActive&&S.door[c.s.s]){
+     S.doorHP[c.s.s]-=10;
+     if(S.doorHP[c.s.s]<=0){
+      S.door[c.s.s]=false;S.doorHP[c.s.s]=0;
+      sfx("die");
+     }
+    }
+   }
+   if(S.door[c.s.s]){
+    c.atDoor=false;c.pos=0;c.wait=g*c.s.k*0.7+Math.random()*1.6;c.knocked=false;
+   }else if(c.timer<=0){
+    /* 停电时：不扑杀，只干扰（弹回，制造噪音干扰找保险丝） */
+    if(S.blackout){
+     c.atDoor=false;c.pos=0;c.wait=g*c.s.k*0.6+Math.random()*1.2;c.knocked=false;
+     sfx("scare");
+    }else{
+     die(c.s.n);return;
+    }
+   }
+  }else{
+   c.wait-=dt;
+   if(c.wait<=0){
+    c.pos++;
+    if(c.pos>=c.s.p.length){
+     c.atDoor=true;c.timer=Math.max(1.8,5-(S.night-1)*0.55);c.knocked=false;
+    }
+    c.wait=g*c.s.k;
+   }
+  }
+ }
+}
+/* 保险丝系统：每场景3个槽位（真假混合），共3个真保险丝 */
+var FUSES=[
+ {cam:"front",x:0.68,y:0.30,real:false},
+ {cam:"front",x:0.78,y:0.60,real:true},
+ {cam:"front",x:0.88,y:0.30,real:false},
+ {cam:"studio",x:0.20,y:0.30,real:true},
+ {cam:"studio",x:0.30,y:0.55,real:false},
+ {cam:"studio",x:0.40,y:0.30,real:false},
+ {cam:"storage",x:0.82,y:0.28,real:false},
+ {cam:"storage",x:0.70,y:0.50,real:false},
+ {cam:"storage",x:0.60,y:0.28,real:true}
+];
+function drawFuseMarkers(fx,fy){
+ /* 只在当前监控场景绘制对应保险丝 */
+ var cur=S.cam;
+ FUSES.forEach(function(f,i){
+  if(f.cam!==cur||S.fuseFound[i])return;
+  var px=f.x*W,py=f.y*H;
+  /* 保险丝微光点：真=金色，假=暗灰色 */
+  var pulse=0.5+Math.sin(S.anim*4+i)*0.2;
+  if(f.real){
+   ctx.fillStyle="rgba(255,220,120,"+pulse.toFixed(2)+")";
+  }else{
+   ctx.fillStyle="rgba(150,150,160,"+(pulse*0.5).toFixed(2)+")";
+  }
+  ctx.beginPath();
+  ctx.arc(px,py,6,0,Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle=f.real?"#ffd68a":"#6a6a78";ctx.lineWidth=1;
+  ctx.stroke();
+  ctx.fillStyle=f.real?"#ffd68a":"#8a8a98";ctx.font="9px monospace";ctx.textAlign="center";
+  ctx.fillText(f.real?"保险丝":"可疑物",px,py-10);
+  ctx.textAlign="left";
+ });
+}
+function render(){
+ ctx.lineCap="butt";ctx.textAlign="left";
+ if(S.state==="scare"){renderScare();return;}
+ if(S.state==="dead"){
+  ctx.fillStyle="#040407";ctx.fillRect(0,0,W,H);
+  for(var i=0;i<400;i++){
+   ctx.fillStyle="rgba(255,255,255,"+(Math.random()*0.5).toFixed(3)+")";
+   ctx.fillRect(Math.random()*W,Math.random()*H,2,1);
+  }
+  var p=Math.min(1,S.deadT/1.1);
+  stick(W*0.5,H*0.96,40+p*320,"#e8e8e8",1.3,0.22,false);
+  return;
+ }
+ if(S.cam==="office"){bgOffice();}
+ else{camRoom(S.cam);camOverlay(S.cam);}
+ /* ===== 停电效果：场景全黑，手电筒照亮局部 ===== */
+ if(S.blackout&&S.state==="play"){
+  if(S.cam==="office"){
+   /* 办公室：整体压暗，但保留微弱轮廓 */
+   ctx.fillStyle="rgba(0,0,0,.92)";ctx.fillRect(0,0,W,H);
+  }else{
+   /* 监控场景：全黑，除非手电筒亮着 */
+   ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+   if(S.flashlight&&S.flashT>0){
+    /* 手电筒照亮：一个亮圈扫过场景 */
+    var fx=W/2+Math.sin(S.anim*0.8)*W*0.3;
+    var fy=H/2+Math.cos(S.anim*1.1)*H*0.25;
+    var grad=ctx.createRadialGradient(fx,fy,20,fx,fy,180);
+    grad.addColorStop(0,"rgba(255,255,255,.85)");
+    grad.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.globalCompositeOperation="lighter";
+    ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation="source-over";
+    /* 保险丝标记：手电筒照亮时能看到保险丝位置 */
+    drawFuseMarkers(fx,fy);
+   }
+  }
+ }
+ if(S.pause&&S.state==="play"){
+  ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="22px monospace";
+  ctx.fillText("暂 停",W/2,H/2);
+ }
+}
+
+var ov=document.getElementById("ov"),
+ ovT=document.getElementById("ovT"),
+ ovP=document.getElementById("ovP"),
+ ovB=document.getElementById("ovB");
+function showOv(t,p,b,cb){
+ ovT.textContent=t;ovP.innerHTML=p;ovB.textContent=b;
+ /* 清理上次可能残留的第二个按钮 */
+ var old2=document.getElementById("ovB2");
+ if(old2)old2.parentNode.removeChild(old2);
+ ovB.onclick=function(){audio();cb();};
+ ov.classList.remove("hide");
+}
+function hideOv(){ov.classList.add("hide");}
+function intro(n){
+ S.state="intro";S.night=n;S.power=100;S.t=0;S.cam="office";
+ S.door={L:false,R:false};S.light={L:false,R:false};S.pause=false;
+ S.camBroken=false;S.camBrokenT=0;S.camRepairT=0;S.repairing=false;
+ S.doorHP={L:100,R:100};S.doorDurActive=false;S.knockCd=0;S.bothClosedFired=false;
+ S.blackout=false;S.doorClosedT=0;S.flashlight=false;S.flashT=0;
+ S.fuses=0;S.fuseFound=[false,false,false,false,false,false,false,false,false];S.boxOpen=false;S.boxTried=false;S.blackoutDone=false;
+ initChars();
+ var lines=[
+  "你是这家火柴人动画工作室的夜班。<br>午夜之后，他们会从纸上站起来。<br><br>看监控，关门，开灯。<br>电量耗光你就完了。",
+  "第二夜。<br>铅笔学会了不敲门。<br>走廊的声音变多了。",
+  "第三夜。<br>储藏间的灯管在闪。<br>橡皮走得比上次快。",
+  "第四夜。<br>他们开始一起来。<br>别开太久摄像头。",
+  "第五夜。<br>阿线亲自来。<br>熬到 6:00 AM。"
+ ];
+ showOv("第 "+n+" 夜",lines[Math.min(n-1,4)],"开始值班",function(){
+  hideOv();S.state="play";startBGM();
+ });
+}
+function syncUI(){
+ document.getElementById("night").textContent="第 "+S.night+" 夜";
+ document.getElementById("clock").textContent=clockText();
+ var pw=document.getElementById("power");
+ pw.textContent="电量 "+Math.ceil(S.power)+"%";
+ pw.className=S.power<20?(S.power<10?"crit":"low"):"";
+ document.querySelectorAll(".cams button").forEach(function(b){
+  b.classList.toggle("act",b.dataset.cam===S.cam);
+ });
+ document.getElementById("dL").textContent=S.door.L?"开门":"关门";
+ document.getElementById("dR").textContent=S.door.R?"开门":"关门";
+ document.getElementById("lL").textContent=S.light.L?"关灯":"开灯";
+ document.getElementById("lR").textContent=S.light.R?"关灯":"开灯";
+ document.getElementById("dL").classList.toggle("on",S.door.L);
+ document.getElementById("dR").classList.toggle("on",S.door.R);
+ document.getElementById("lL").classList.toggle("on",S.light.L);
+ document.getElementById("lR").classList.toggle("on",S.light.R);
+ /* 修复按钮显示 */
+ var rb=document.getElementById("repairBtn");
+ if(S.camBroken){
+  rb.style.display="block";
+  if(S.repairing){
+   rb.textContent="🔧 修复中 "+Math.ceil(S.camRepairT)+"s";
+   rb.classList.add("on");
+  }else{
+   rb.textContent="🔧 修复监控（29s）";
+   rb.classList.remove("on");
+  }
+ }else{
+  rb.style.display="none";
+ }
+ /* ===== 停电UI同步 ===== */
+ var bui=document.getElementById("blackoutUI"),
+     boxui=document.getElementById("boxUI"),
+     fbtn=document.getElementById("flashBtn"),
+     fc=document.getElementById("fuseCount"),
+     hint=document.getElementById("hint");
+ if(S.blackout){
+  bui.style.display="block";
+  document.querySelector(".screen").classList.add("blackout");
+  /* 密码箱：未打开才显示 */
+  boxui.style.display=S.boxOpen?"none":"block";
+  /* 手电筒按钮：已获得才显示 */
+  if(S.flashlight){
+   fbtn.style.display="block";
+   fbtn.textContent=S.flashT>0?("🔦 照亮中 "+Math.ceil(S.flashT)+"s"):"🔦 照亮（3s）";
+   fbtn.classList.toggle("on",S.flashT>0);
+  }else{
+   fbtn.style.display="none";
+  }
+  fc.textContent="保险丝 "+S.fuses+"/3";
+  hint.style.display="block";
+ }else{
+  bui.style.display="none";
+  hint.style.display="none";
+  document.querySelector(".screen").classList.remove("blackout");
+ }
+}
+document.querySelectorAll(".cams button").forEach(function(b){
+ b.onclick=function(){
+  audio();
+  if(S.state!=="play")return;
+  S.cam=b.dataset.cam;sfx("cam");
+ };
+});
+function toggleDoor(s){
+ if(S.state!=="play")return;
+ S.door[s]=!S.door[s];
+ if(S.door[s])S.light[s]=false;
+ sfx("door");
+}
+function toggleLight(s){
+ if(S.state!=="play")return;
+ if(S.door[s])return;
+ S.light[s]=!S.light[s];
+ sfx("light");
+}
+document.getElementById("dL").onclick=function(){audio();toggleDoor("L");};
+document.getElementById("dR").onclick=function(){audio();toggleDoor("R");};
+document.getElementById("lL").onclick=function(){audio();toggleLight("L");};
+document.getElementById("lR").onclick=function(){audio();toggleLight("R");};
+/* 修复监控按钮 */
+var repairBtn=document.getElementById("repairBtn");
+repairBtn.onclick=function(){
+ audio();
+ if(S.state!=="play")return;
+ if(S.camBroken&&!S.repairing){
+  S.repairing=true;S.camRepairT=29;sfx("light");
+ }
+};
+/* ===== 停电系统交互 ===== */
+var pwInput=document.getElementById("pwInput"),
+    pwBtn=document.getElementById("pwBtn"),
+    boxMsg=document.getElementById("boxMsg"),
+    flashBtn=document.getElementById("flashBtn");
+var PASSWORD="9178";
+/* 开箱：验证密码 */
+pwBtn.onclick=function(){
+ audio();
+ if(S.state!=="play")return;
+ if(pwInput.value===PASSWORD){
+  S.boxOpen=true;S.flashlight=true;
+  boxMsg.textContent="✅ 打开成功！获得手电筒";
+  boxMsg.className="boxmsg ok";
+  sfx("win");
+ }else{
+  boxMsg.textContent="❌ 密码错误";
+  boxMsg.className="boxmsg err";
+  sfx("warn");
+ }
+};
+/* ===== 停电纸张：点击查看，X焚烧 ===== */
+var papers=document.querySelectorAll(".paper");
+papers.forEach(function(p){
+ var x=p.querySelector(".paper-x");
+ /* 点击纸（非X）：展开/收起提示（默认已展开，点击可收起展开） */
+ p.addEventListener("click",function(e){
+  if(e.target===x)return;
+  var body=p.querySelector(".paper-body");
+  var hidden=body.style.display==="none";
+  body.style.display=hidden?"block":"none";
+ });
+ /* 点X：焚烧效果后移除 */
+ x.addEventListener("click",function(e){
+  e.stopPropagation();
+  audio();sfx("die");
+  p.classList.add("burning");
+  setTimeout(function(){p.style.display="none";},900);
+ });
+});
+/* 手电筒照亮：3秒 */
+flashBtn.onclick=function(){
+ audio();
+ if(S.state!=="play")return;
+ if(S.flashlight&&S.flashT<=0){
+  S.flashT=3;sfx("light");
+ }
+};
+/* 点击监控画面：捡保险丝（需手电筒亮着） */
+document.getElementById("c").onclick=function(ev){
+ if(S.state!=="play")return;
+ if(!S.blackout||!S.flashlight||S.flashT<=0)return;
+ if(S.cam==="office")return;
+ var rect=this.getBoundingClientRect();
+ var cx=(ev.clientX-rect.left)/rect.width*W;
+ var cy=(ev.clientY-rect.top)/rect.height*H;
+ FUSES.forEach(function(f,i){
+  if(f.cam!==S.cam||S.fuseFound[i])return;
+  var px=f.x*W,py=f.y*H;
+  var dx=cx-px,dy=cy-py;
+  if(dx*dx+dy*dy<400){
+   S.fuseFound[i]=true;
+   if(f.real){
+    S.fuses++;sfx("light");
+    var msg=document.getElementById("boxMsg");
+    if(msg){msg.textContent="✅ 真保险丝 ("+S.fuses+"/3)";msg.className="boxmsg ok";}
+   }else{
+    /* 假保险丝：怪物吓人一下 + 弹窗问题 */
+    sfx("scare");
+    triggerDemand();
+   }
+  }
+ });
+};
+/* 假保险丝弹窗：你看我像人还是像神？ */
+function triggerDemand(){
+ if(S.state!=="play")return;
+ S.demandPending=true;
+ showOv("谁 在 敲 门",
+  "你看我像人还是像神？<br><br>"+
+  "<span style='color:#8a8a9c;font-size:13px'>黑暗中，一个声音在你耳边响起</span>",
+  "神",function(){
+   /* 选神：游戏结束 */
+   S.demandPending=false;
+   hideOv();
+   die("你");
+  });
+ /* 第二个选项：入（继续找保险丝） */
+ setTimeout(function(){
+  var ov=document.getElementById("ov");
+  var btn=ov.querySelector("#ovB");
+  if(btn){
+   var b2=document.createElement("button");
+   b2.id="ovB2";
+   b2.textContent="入";
+   b2.style.cssText="margin-top:8px;background:#1c3a26;border-color:#3f7a52;color:#9dffb4;padding:14px 40px;font-size:15px;min-height:52px;width:100%;max-width:280px;border-radius:8px";
+   b2.onclick=function(){
+    audio();
+    S.demandPending=false;
+    hideOv();
+   };
+   btn.parentNode.insertBefore(b2,btn.nextSibling);
+  }
+ },50);
+}
+window.addEventListener("keydown",function(e){
+ if(e.code==="Space"){
+  if(S.state==="play"){S.pause=!S.pause;e.preventDefault();}
+  return;
+ }
+ if(S.state!=="play")return;
+ var k=e.key.toLowerCase();
+ if(k==="q")toggleDoor("L");
+ else if(k==="e")toggleDoor("R");
+ else if(k==="a")toggleLight("L");
+ else if(k==="d")toggleLight("R");
+ else if(k==="1"){S.cam="office";sfx("cam");}
+ else if(k==="2"){S.cam="front";sfx("cam");}
+ else if(k==="3"){S.cam="hall";sfx("cam");}
+ else if(k==="4"){S.cam="studio";sfx("cam");}
+ else if(k==="5"){S.cam="storage";sfx("cam");}
+});
+var last=performance.now();
+window.step=function(dt){update(dt);render();syncUI();drawMap();};
+function loop(ts){
+ var dt=Math.min(0.06,(ts-last)/1000);
+ last=ts;S.anim+=dt;
+ if(S.state==="scare")S.scareT+=dt;
+ if(S.state==="dead")S.deadT+=dt;
+ if(S.state==="play")update(dt);
+ render();syncUI();drawMap();
+ requestAnimationFrame(loop);
+}
+initChars();
+/* ===== 游戏开始页：笔具的复仇 ===== */
+var startPage=document.getElementById("startPage"),
+    startCanvas=document.getElementById("startCanvas"),
+    startBtn=document.getElementById("startBtn"),
+    secretBtn=document.getElementById("secretBtn"),
+    moreBtn=document.getElementById("moreBtn"),
+    moreModal=document.getElementById("moreModal"),
+    moreClose=document.getElementById("moreClose");
+/* 开始页场景：门开着，所有怪物站门口 */
+function drawStartScene(){
+ var sc=startCanvas, sx=sc.getContext("2d");
+ var SW=sc.width,SH=sc.height;
+ sx.clearRect(0,0,SW,SH);
+ sx.fillStyle="#0c0c14";sx.fillRect(0,0,SW,SH);
+ /* 地板 */
+ sx.fillStyle="#15151b";sx.fillRect(0,SH*0.7,SW,SH*0.3);
+ /* 中央敞开的门 */
+ var dx=SW*0.5,dy=SH*0.30,dw=SW*0.24,dh=SH*0.45;
+ sx.fillStyle="#000";sx.fillRect(dx-dw/2,dy,dw,dh);
+ sx.strokeStyle="#3a3a4c";sx.lineWidth=2;
+ sx.strokeRect(dx-dw/2,dy,dw,dh);
+ /* 门框亮灯 */
+ sx.fillStyle="#ff5555";
+ sx.beginPath();sx.arc(dx,dy-6,5,0,Math.PI*2);sx.fill();
+ /* 门口怪物：阿线、铅笔、橡皮、墨点排成一排 */
+ var defs=[{c:"#f2f2f2"},{c:"#ffd27a"},{c:"#8fd0ff"},{c:"#c9a0ff"}];
+ defs.forEach(function(d,i){
+  var px=dx+(i-1.5)*dw*0.45;
+  stick(px,SH*0.82,SH*0.32,d.c,0.6,0.3,false);
+ });
+ /* 标题下的小字 */
+ sx.fillStyle="#5a5a6e";sx.font="11px monospace";sx.textAlign="center";
+ sx.fillText("门开着，它们都在门口等你",dx,SH-10);
+}
+drawStartScene();
+/* 开始按钮：隐藏开始页，进入玩法公告 */
+startBtn.onclick=function(){
+ audio();sfx("light");
+ startPage.classList.add("hide");
+ showOv("火柴人的午夜后宫",
+  "<b>玩法</b><br>"+
+  "· 午夜后火柴人从纸上站起，朝办公室移动<br>"+
+  "· 盯监控，看他们位置（耗电）<br>"+
+  "· 门口红灯亮 = 快关门（耗电）<br>"+
+  "· 开灯看门口，电量归零门就锁不住<br><br>"+
+  "<b>目标</b>：从 12:00 熬到 6:00 AM 下班<br>"+
+  "<span style='color:#5a5a6e;font-size:11px'>点屏幕下方按钮操作 · 空格暂停</span>",
+  "开始值班",function(){
+   S.state="play";S.night=1;S.power=100;S.t=0;S.cam="office";
+   S.door={L:false,R:false};S.light={L:false,R:false};S.pause=false;
+   S.camBroken=false;S.camBrokenT=0;S.camRepairT=0;S.repairing=false;
+   S.doorHP={L:100,R:100};S.doorDurActive=false;S.knockCd=0;S.bothClosedFired=false;
+   S.blackout=false;S.doorClosedT=0;S.flashlight=false;S.flashT=0;
+   S.fuses=0;S.fuseFound=[false,false,false,false,false,false,false,false,false];S.boxOpen=false;S.boxTried=false;S.blackoutDone=false;
+   initChars();hideOv();sfx("light");startBGM();
+  });
+};
+/* 模糊纸按钮：左右滑动3次显示9178 */
+var secretSwipes=0;
+secretBtn.onclick=function(){
+ audio();
+ if(secretSwipes>=3){
+  secretBtn.textContent="📜 9178";
+  secretBtn.classList.add("revealed");
+  return;
+ }
+ secretBtn.classList.add("dragging");
+ setTimeout(function(){secretBtn.classList.remove("dragging");},200);
+};
+/* 触摸滑动识别 */
+var swipeStartX=null;
+secretBtn.addEventListener("touchstart",function(e){
+ swipeStartX=e.touches[0].clientX;
+},{passive:true});
+secretBtn.addEventListener("touchmove",function(e){
+ if(swipeStartX===null)return;
+ var dx=e.touches[0].clientX-swipeStartX;
+ if(Math.abs(dx)>30){
+  secretSwipes++;
+  audio();
+  if(secretSwipes>=3){
+   secretBtn.textContent="📜 9178";
+   secretBtn.classList.add("revealed");
+  }
+  swipeStartX=null;
+ }
+},{passive:true});
+/* 更多弹窗 */
+moreBtn.onclick=function(){audio();moreModal.style.display="flex";};
+moreClose.onclick=function(){audio();moreModal.style.display="none";};
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
